@@ -500,8 +500,11 @@
 
       function normalizeEdition(edition) {
         const categoryColors = {
-          artigos: 'var(--cat-artigos)',
-          estudos: 'var(--cat-estudos)',
+          'artigos-estudos': 'var(--cat-artigos-estudos)',
+          artigos: 'var(--cat-artigos-estudos)',
+          estudos: 'var(--cat-artigos-estudos)',
+          'cyber-security': 'var(--cat-cyber-security)',
+          cybersecurity: 'var(--cat-cyber-security)',
           'noticias-de-mercado': 'var(--cat-mercado)',
           mercado: 'var(--cat-mercado)',
           evolucao: 'var(--cat-evolucao)',
@@ -522,19 +525,54 @@
           };
         }
 
-        CATEGORIES = edition.categories
+        const categoryAliases = {
+          artigos: 'artigos-estudos',
+          estudos: 'artigos-estudos',
+          'artigos-estudos': 'artigos-estudos',
+          'artigos & estudos': 'artigos-estudos',
+          'cyber security': 'cyber-security',
+          cybersecurity: 'cyber-security',
+          'cyber-security': 'cyber-security'
+        };
+        const normalizedCategories = new Map();
+
+        edition.categories
           .slice()
           .sort((a, b) => Number(a.order) - Number(b.order))
-          .map(category => ({
-            id: String(category.id),
-            num: String(category.order),
-            label: String(category.label || ''),
-            subtitle: String(category.subtitle || ''),
-            colorVar: categoryColors[category.id] || 'var(--accent)'
-          }));
+          .forEach(category => {
+            const rawId = String(category.id || '').trim().toLowerCase();
+            const id = categoryAliases[rawId] || rawId;
+            if (normalizedCategories.has(id)) return;
+            const isArticles = id === 'artigos-estudos';
+            const isCyber = id === 'cyber-security';
+            normalizedCategories.set(id, {
+              id,
+              num: String(category.order),
+              label: isArticles ? 'Artigos & Estudos' : isCyber ? 'Cyber Security' : String(category.label || ''),
+              subtitle: isArticles
+                ? 'Relatos de engenharia, papers e whitepapers'
+                : isCyber
+                  ? 'Segurança, privacidade e ameaças'
+                  : String(category.subtitle || ''),
+              colorVar: categoryColors[id] || 'var(--accent)'
+            });
+          });
+
+        CATEGORIES = Array.from(normalizedCategories.values());
 
         ITEMS = edition.items.map(item => {
           const rawRegion = String(item.region || '');
+          const rawCategory = String(item.category || item.section || '').trim().toLowerCase();
+          const categoryAliases = {
+            artigos: 'artigos-estudos',
+            estudos: 'artigos-estudos',
+            'artigos & estudos': 'artigos-estudos',
+            'artigos-estudos': 'artigos-estudos',
+            'cyber security': 'cyber-security',
+            cybersecurity: 'cyber-security',
+            'cyber-security': 'cyber-security'
+          };
+          const categoria = categoryAliases[rawCategory] || rawCategory;
           const arrayRegions = Array.isArray(item.regions) ? item.regions : [];
           const parsedRegions = rawRegion
             .split(/[/,|•]+/)
@@ -564,7 +602,7 @@
 
           return {
             id: String(item.id || ''),
-            categoria: String(item.category || item.section || ''),
+            categoria,
             titulo: String(item.title || ''),
             data: String(item.date_label || item.date || ''),
             sortDate: String(item.date || ''),

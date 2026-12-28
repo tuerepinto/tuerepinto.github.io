@@ -222,8 +222,19 @@
     const regions = normalizeRegions(
       Array.isArray(raw.regions) && raw.regions.length > 0 ? raw.regions : raw.region
     );
+    const categoryAliases = {
+      artigos: "artigos-estudos",
+      estudos: "artigos-estudos",
+      "artigos & estudos": "artigos-estudos",
+      "artigos-estudos": "artigos-estudos",
+      "cyber security": "cyber-security",
+      cybersecurity: "cyber-security",
+      "cyber-security": "cyber-security",
+    };
+    const rawCategory = String(raw.category || raw.section || "").trim().toLowerCase();
     return {
       ...raw,
+      category: categoryAliases[rawCategory] || rawCategory,
       regions,
       region: regions.join(" / "),
       is_brazil: raw.is_brazil === true || regions.includes("Brasil"),
@@ -710,9 +721,37 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       state.edition = data;
-      state.categories = Array.isArray(data.categories)
-        ? [...data.categories].sort((a, b) => a.order - b.order)
-        : [];
+      const categoryAliases = {
+        artigos: "artigos-estudos",
+        estudos: "artigos-estudos",
+        "artigos & estudos": "artigos-estudos",
+        "artigos-estudos": "artigos-estudos",
+        "cyber security": "cyber-security",
+        cybersecurity: "cyber-security",
+        "cyber-security": "cyber-security",
+      };
+      const normalizedCategories = new Map();
+      (Array.isArray(data.categories) ? data.categories : [])
+        .slice()
+        .sort((a, b) => Number(a.order) - Number(b.order))
+        .forEach((category) => {
+          const rawId = String(category.id || "").trim().toLowerCase();
+          const id = categoryAliases[rawId] || rawId;
+          if (normalizedCategories.has(id)) return;
+          const isArticles = id === "artigos-estudos";
+          const isCyber = id === "cyber-security";
+          normalizedCategories.set(id, {
+            ...category,
+            id,
+            label: isArticles ? "Artigos & Estudos" : isCyber ? "Cyber Security" : category.label,
+            subtitle: isArticles
+              ? "Relatos de engenharia, papers e whitepapers"
+              : isCyber
+                ? "Segurança, privacidade e ameaças"
+                : category.subtitle,
+          });
+        });
+      state.categories = Array.from(normalizedCategories.values());
       state.items = Array.isArray(data.items) ? data.items.map(normalizeItem) : [];
 
       renderEditionMeta();

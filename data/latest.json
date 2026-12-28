@@ -12,16 +12,16 @@
   },
   "categories": [
     {
-      "id": "artigos",
+      "id": "artigos-estudos",
       "order": 1,
-      "label": "Artigos",
-      "subtitle": "Relatos de engenharia e arquiteturas de referência"
+      "label": "Artigos & Estudos",
+      "subtitle": "Relatos de engenharia, papers e whitepapers"
     },
     {
-      "id": "estudos",
+      "id": "cyber-security",
       "order": 2,
-      "label": "Estudos",
-      "subtitle": "Papers e whitepapers"
+      "label": "Cyber Security",
+      "subtitle": "Segurança, privacidade e ameaças"
     },
     {
       "id": "noticias-de-mercado",
