@@ -1,30 +1,76 @@
 {
   "meta": {
     "edition_date": "2026-12-28",
-    "edition_label": "Edição Inaugural — 28/12/2026",
+    "edition_label": "Edição Diária — 28/12/2026",
     "audience": "Arquiteto de Sistemas especialista em IA",
     "language": "pt-BR",
-    "coverage": ["EUA", "Europa", "China", "Global"],
-    "note": "Edição inaugural consolidando materiais oficiais recentes de dezembro de 2026 (com dois estudos/pesquisas de referência de setembro e novembro explicitamente datados). As próximas edições automáticas das 06:00 filtrarão estritamente novidades das últimas 24 horas.",
-    "total_items": 18
+    "coverage": [
+      "EUA"
+    ],
+    "note": "Curadoria automática com itens publicados nas últimas 24h e validados contra a allowlist de fontes oficiais. Categorias sem novidades validadas permanecem vazias.",
+    "total_items": 3
   },
   "categories": [
-    { "id": "artigos", "order": 1, "label": "Artigos", "subtitle": "Relatos de engenharia e arquiteturas de referência" },
-    { "id": "estudos", "order": 2, "label": "Estudos", "subtitle": "Papers e whitepapers" },
-    { "id": "noticias-de-mercado", "order": 3, "label": "Notícias de mercado", "subtitle": "Sinais econômicos, adoção e escala" },
-    { "id": "evolucao", "order": 4, "label": "Evolução", "subtitle": "Modelos e capacidades" },
-    { "id": "implantacao", "order": 5, "label": "Implantação", "subtitle": "Infraestrutura, IaC e runtimes" },
-    { "id": "boas-praticas", "order": 6, "label": "Boas práticas", "subtitle": "Governança, segurança e FinOps" },
-    { "id": "inovacao", "order": 7, "label": "Inovação", "subtitle": "Fronteiras de arquitetura e produto" }
+    {
+      "id": "artigos",
+      "order": 1,
+      "label": "Artigos",
+      "subtitle": "Relatos de engenharia e arquiteturas de referência"
+    },
+    {
+      "id": "estudos",
+      "order": 2,
+      "label": "Estudos",
+      "subtitle": "Papers e whitepapers"
+    },
+    {
+      "id": "noticias-de-mercado",
+      "order": 3,
+      "label": "Notícias de mercado",
+      "subtitle": "Sinais econômicos, adoção e escala"
+    },
+    {
+      "id": "evolucao",
+      "order": 4,
+      "label": "Evolução",
+      "subtitle": "Modelos e capacidades"
+    },
+    {
+      "id": "implantacao",
+      "order": 5,
+      "label": "Implantação",
+      "subtitle": "Infraestrutura, IaC e runtimes"
+    },
+    {
+      "id": "boas-praticas",
+      "order": 6,
+      "label": "Boas práticas",
+      "subtitle": "Governança, segurança e FinOps"
+    },
+    {
+      "id": "inovacao",
+      "order": 7,
+      "label": "Inovação",
+      "subtitle": "Fronteiras de arquitetura e produto"
+    }
   ],
   "radar": {
     "title": "Radar de Sinais — Dez/2026",
     "releases_by_quarter": {
       "source": "SemiAnalysis (via TradingView / Stocktwits, 28/12/2026)",
       "series": [
-        { "quarter": "Q2 2026", "count": 61 },
-        { "quarter": "Q3 2026", "count": 118 },
-        { "quarter": "Q4 2026", "count": 228 }
+        {
+          "quarter": "Q2 2026",
+          "count": 61
+        },
+        {
+          "quarter": "Q3 2026",
+          "count": 118
+        },
+        {
+          "quarter": "Q4 2026",
+          "count": 228
+        }
       ],
       "highlights": [
         "~3 modelos/dia no Q4 2026 distribuídos por 88 empresas (apenas 31 de Anthropic, OpenAI, Google e xAI)",
@@ -35,13 +81,41 @@
     "finops_agentic_ai": {
       "source": "Bain & Company (23/11/2026; n = 150 CFOs e líderes financeiros)",
       "metrics": [
-        { "label": "Relatam custos inesperados com IA agêntica", "percent": 77, "tone": "warn" },
-        { "label": "ROI atingido/superado (medem unit economics)", "percent": 75, "tone": "ok" },
-        { "label": "ROI atingido/superado (não medem unit economics)", "percent": 45, "tone": "muted" },
-        { "label": "Limites de gasto plenamente definidos", "percent": 30, "tone": "muted" },
-        { "label": "Alta preocupação imediata", "percent": 17, "tone": "muted" },
-        { "label": "Automatic shutoff operacional", "percent": 17, "tone": "warn" },
-        { "label": "Confiam enxergar todo uso (incl. shadow AI)", "percent": 8, "tone": "warn" }
+        {
+          "label": "Relatam custos inesperados com IA agêntica",
+          "percent": 77,
+          "tone": "warn"
+        },
+        {
+          "label": "ROI atingido/superado (medem unit economics)",
+          "percent": 75,
+          "tone": "ok"
+        },
+        {
+          "label": "ROI atingido/superado (não medem unit economics)",
+          "percent": 45,
+          "tone": "muted"
+        },
+        {
+          "label": "Limites de gasto plenamente definidos",
+          "percent": 30,
+          "tone": "muted"
+        },
+        {
+          "label": "Alta preocupação imediata",
+          "percent": 17,
+          "tone": "muted"
+        },
+        {
+          "label": "Automatic shutoff operacional",
+          "percent": 17,
+          "tone": "warn"
+        },
+        {
+          "label": "Confiam enxergar todo uso (incl. shadow AI)",
+          "percent": 8,
+          "tone": "warn"
+        }
       ]
     },
     "models_comparison": [
@@ -119,263 +193,61 @@
   },
   "items": [
     {
-      "id": "art-01",
-      "category": "artigos",
-      "title": "Cópia em streaming em escala de petabyte do Amazon S3 para Hugging Face Buckets",
-      "date": "2026-12-11",
-      "date_label": "11/12/2026",
-      "region": "EUA / Global",
-      "source": "Hugging Face Blog",
-      "summary": "Relato de engenharia demonstrando a migração em streaming de 1 petabyte (1.017 TiB; 11,7 milhões de arquivos com média de ~90 MiB) de checkpoints de treinamento do Amazon S3 para um Hugging Face Bucket com configurações padrão em 10/12/2026. Relevante para arquitetura de dados de treino e gestão de artefatos de grande volume.",
-      "url": "https://huggingface.co/blog/hf-s3ream",
-      "secondary_links": [],
-      "tags": ["Amazon S3", "Hugging Face Buckets", "Streaming", "Checkpoints", "Escala PB"]
-    },
-    {
-      "id": "art-02",
-      "category": "artigos",
-      "title": "Além do DevOps: explorando LLMOps e implantação de IA na AWS",
-      "date": "2026-12-07",
-      "date_label": "07/12/2026",
-      "region": "EUA",
-      "source": "AWS Builder Center",
-      "summary": "Mapeia as diferenças operacionais entre DevOps, MLOps e LLMOps (versionamento de prompts/configurações de modelo, avaliação contínua de respostas e telemetria de tokens/custos), propondo uma arquitetura de referência com Amazon API Gateway, AWS Lambda, Amazon Bedrock, Bedrock Guardrails, Knowledge Bases, Amazon S3 e CloudWatch.",
-      "url": "https://builder.aws.com/content/3N7s5zFSYlUinRzu2XCaEmKm4VA/beyond-devops-exploring-llmops-and-the-future-of-ai-deployment-on-aws",
-      "secondary_links": [],
-      "tags": ["LLMOps", "AWS", "Amazon Bedrock", "Guardrails", "Observabilidade"]
-    },
-    {
-      "id": "est-01",
-      "category": "estudos",
-      "title": "HiDraft: speculative decoding em contexto longo com hierarchical drafter KV",
-      "date": "2026-12-09",
-      "date_label": "09/12/2026",
-      "region": "Global",
-      "source": "arXiv:2612.14420",
-      "summary": "Propõe cache KV hierárquico para o modelo drafter, acelerando a etapa de decode do DSpark em 45% no contexto de 256K tokens e permitindo servir 2,2× mais requisições concorrentes frente à seleção residente em GPU, com latência por passo próxima à de janela deslizante.",
-      "url": "https://arxiv.org/abs/2612.14420",
-      "secondary_links": [],
-      "tags": ["Speculative Decoding", "KV Cache", "256K", "Inference", "arXiv"]
-    },
-    {
-      "id": "est-02",
-      "category": "estudos",
-      "title": "SpecStream: speculative decoding eficiente em recursos para serving de contexto longo",
-      "date": "2026-12-05",
-      "date_label": "v2 em 05/12/2026 (v1 em 27/09/2026)",
-      "region": "Global",
-      "source": "arXiv:2609.33184",
-      "summary": "Atinge throughput médio de saída entre 1,44× e 2,82× superior a baselines de offloading, e +51,96% de output throughput por GPU em comparação ao speculative decoding paralelo com GPUs separadas de Target e Draft.",
-      "url": "https://arxiv.org/abs/2609.33184",
-      "secondary_links": [],
-      "tags": ["Speculative Decoding", "Offloading", "Throughput", "Serving", "arXiv"]
-    },
-    {
-      "id": "est-03",
-      "category": "estudos",
-      "title": "DeepSeek-V4.1-Flash: limites de compressão de KV cache",
-      "date": "2026-09-17",
-      "date_label": "17/09/2026 (paper base do lançamento de dez/2026)",
-      "region": "China",
-      "source": "arXiv:2609.19969",
-      "summary": "Detalha o MoE multimodal de 552B parâmetros no backbone (pré-treinado em 45T tokens, contexto até 1M tokens). Combinando atenção esparsa pura (CSA2) e KV cache global em FP4, reduz o KV cache global por token em ~4× frente ao DeepSeek-V4-Flash (~1/4 em runtime e ~1/8 persistente) e ~437× frente ao DeepSeek-V1, mantendo os FLOPs de decode quase constantes com o crescimento do contexto.",
-      "url": "https://arxiv.org/abs/2609.19969",
-      "secondary_links": [],
-      "tags": ["MoE", "KV Cache", "FP4", "CSA2", "1M context"]
-    },
-    {
-      "id": "mkt-01",
-      "category": "noticias-de-mercado",
-      "title": "Recorde de lançamentos no Q4 2026 enquanto custos de fronteira escalam",
+      "id": "evo-01",
+      "category": "evolucao",
+      "title": "Apresentando o Amazon Bedrock Managed Agents for OpenAI (preview)",
       "date": "2026-12-28",
       "date_label": "28/12/2026",
       "region": "EUA",
-      "source": "TradingView / Stocktwits (dados SemiAnalysis)",
-      "summary": "O volume de modelos lançados subiu de 61 (Q2) para 118 (Q3) e 228 no Q4 2026 (~3/dia, distribuídos por 88 empresas; apenas 31 vieram de Anthropic, OpenAI, Google e xAI). A mediana caiu de 12B parâmetros (2025) para 2B no Q4 2026 (modelos especializados). Em contrapartida, os gastos da Anthropic com computação e infraestrutura saltaram de US$ 4,4 bi (9M 2025) para US$ 18,8 bi (9M 2026).",
-      "url": "https://www.tradingview.com/news/stocktwits:ae0029cf3094b:0-three-new-ai-models-were-reportedly-released-every-day-in-q4-but-anthropic-openai-google-and-xai-weren-t-the-biggest-developers/",
+      "source": "AWS Machine Learning Blog",
+      "summary": "O Amazon Bedrock Managed Agents for OpenAI (BMA) executa o loop de agentes Codex da OpenAI como uma capacidade gerenciada no Amazon Bedrock. Do ponto de vista arquitetural, a solução permite rodar agentes stateful e de longa duração mantendo a inferência e o estado de sessão no Bedrock, enquanto a execução de ferramentas ocorre na infraestrutura de computação controlada pelo cliente. Essa separação reduz a sobrecarga operacional de orquestração sem abrir mão do controle de segurança sobre as ferramentas.",
+      "url": "https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview",
       "secondary_links": [],
-      "tags": ["SemiAnalysis", "CapEx", "Modelos especializados", "Mercado"]
-    },
-    {
-      "id": "mkt-02",
-      "category": "noticias-de-mercado",
-      "title": "77% dos CFOs relatam custos inesperados com IA agêntica",
-      "date": "2026-11-23",
-      "date_label": "23/11/2026 (repercussão em 05/12/2026)",
-      "region": "Europa / EUA",
-      "source": "Bain & Company",
-      "summary": "Levantamento com 150 CFOs e líderes financeiros mostra que apenas 17% demonstram alta preocupação imediata, mas só 8% confiam que enxergam todo o uso de agentes (incluindo shadow AI), 30% têm limites de gasto plenamente definidos e apenas 17% operam mecanismos de parada/desaceleração automática (automatic shutoff).",
-      "url": "https://www.bain.com/about/media-center/press-releases/2026/77-of-cfos-and-finance-leaders-report-unexpected-agentic-ai-costs-but-only-17-are-highly-concerned-bain-company/",
-      "secondary_links": [
-        {
-          "label": "Detalhamento SDCExec",
-          "url": "https://www.sdcexec.com/software-technology/ai-ar/news/22979168/bain-company-agentic-ai-costs-why-77-of-cfos-are-caught-off-guard"
-        }
-      ],
-      "tags": ["FinOps", "IA Agêntica", "Shadow AI", "Governança"]
-    },
-    {
-      "id": "evo-01",
-      "category": "evolucao",
-      "title": "Claude Opus 5.6 e Claude Sonnet 5.6",
-      "date": "2026-12-22",
-      "date_label": "21–22/12/2026",
-      "region": "EUA",
-      "source": "Anthropic Blog",
-      "summary": "No Artificial Analysis Intelligence Index, o Opus 5.6 em esforço Medium marca 59 (vs. 45 do Opus 5.5), em Max chega a 65, e em High iguala o melhor resultado do GPT-6.3 Astra (61) por cerca de 1/3 do custo estimado. O Sonnet 5.6 (claude-sonnet-5-6) marca 49 em Medium (vs. 28 do Sonnet 5.5), mantém preço de US$ 2 / US$ 10 por 1M tokens (entrada/saída, segundo documentação oficial citada em análises de 22–23/12) e adota adaptive thinking sempre ativo com cinco níveis de effort.",
-      "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
-      "secondary_links": [],
-      "tags": ["Anthropic", "Claude Opus 5.6", "Claude Sonnet 5.6", "Adaptive Thinking", "Benchmarks"]
-    },
-    {
-      "id": "evo-02",
-      "category": "evolucao",
-      "title": "Gemini Helium e Helium for cyber",
-      "date": "2026-12-18",
-      "date_label": "18/12/2026",
-      "region": "EUA",
-      "source": "Google DeepMind",
-      "summary": "Janela unificada de 1M tokens (até 128K de saída síncrona ou até 1M via background long decode), preço de US$ 1,50 / US$ 7,50 por 1M tokens, mais de 40% menos tokens de saída que o Gemini Hydrogen e até 30% de redução em custos de live coding. A variante voltada a cibersegurança atingiu 70,5% Pass@1 no CWE-bench v2 (Collinear).",
-      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
-      "secondary_links": [
-        {
-          "label": "Model Card (DeepMind)",
-          "url": "https://deepmind.google/models/model-cards/gemini-helium/"
-        }
-      ],
-      "tags": ["Google DeepMind", "Gemini Helium", "1M context", "Cibersegurança", "CWE-bench v2"]
-    },
-    {
-      "id": "evo-03",
-      "category": "evolucao",
-      "title": "Mistral 5 Nano e Flash (\"NemoChonks\") em Public Preview",
-      "date": "2026-12-17",
-      "date_label": "17/12/2026",
-      "region": "Europa / EUA",
-      "source": "Mistral AI + NVIDIA",
-      "summary": "Pré-treinados em conjunto via Nemotron Coalition (DSX AI Factory Platform), janela de 1M tokens, multimodais (texto + imagem) e licença Mistral 5 Ecosystem Open-Weight License (restringe uso por provedores MaaS e organizações acima de US$ 1 bi de receita anual sem licença separada). Nano: 95,2B totais / 6,7B ativos (download ~63 GB comprimido; cabe em uma H100/H200). Flash: 422,1B totais / 24,1B ativos.",
-      "url": "https://mistral.ai/news/mistral-5/",
-      "secondary_links": [
-        {
-          "label": "Release Notes",
-          "url": "https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview"
-        }
-      ],
-      "tags": ["Mistral AI", "NVIDIA", "MoE", "Multimodal", "Open-Weight"]
-    },
-    {
-      "id": "evo-04",
-      "category": "evolucao",
-      "title": "DeepSeek-V4.1-Flash-1214 (pesos MIT + atualização de API)",
-      "date": "2026-12-14",
-      "date_label": "14/12/2026",
-      "region": "China",
-      "source": "DeepSeek-AI (Hugging Face)",
-      "summary": "Atualização in-place atrás do endpoint deepseek-flash (preço preservado), com pesos publicados no Hugging Face sob licença MIT, reasoning_effort contínuo (1–100) e suporte a múltiplas tool calls simultâneas para reduzir round-trips em agentes.",
-      "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash",
-      "secondary_links": [],
-      "tags": ["DeepSeek", "MIT", "Tool Calling", "Reasoning Effort", "Open-Weight"]
+      "tags": [
+        "Amazon Bedrock",
+        "OpenAI",
+        "Codex",
+        "Managed Agents",
+        "Arquitetura de Agentes"
+      ]
     },
     {
       "id": "imp-01",
       "category": "implantacao",
-      "title": "Provider oficial do Terraform da Anthropic (anthropics/anthropic)",
-      "date": "2026-12-22",
-      "date_label": "Atualizado em 22/12/2026",
+      "title": "Como a WEX construiu um Gateway MCP compartilhado e com reconhecimento de identidade para pessoas e agentes com o Amazon Bedrock AgentCore",
+      "date": "2026-12-28",
+      "date_label": "28/12/2026",
       "region": "EUA",
-      "source": "Terraform Registry",
-      "summary": "Permite provisionar workspaces, service accounts e recursos de Claude Managed Agents (agents, environments, vaults) como IaC, inclusive em Amazon Bedrock e Google Cloud (via workload identity federation). Ponto de atenção de arquitetura: o state e o plan expõem system prompts, tool schemas, memórias e URLs de servidores MCP em texto plano — utilize argumentos *_wo (write-only, exige Terraform 1.11+) e vault credentials em vez de tokens na URL.",
-      "url": "https://registry.terraform.io/providers/anthropics/anthropic/latest/docs",
+      "source": "AWS Machine Learning Blog",
+      "summary": "A WEX e a AWS Professional Services implementaram um gateway compartilhado de Model Context Protocol (MCP) com reconhecimento de identidade no Amazon Bedrock AgentCore. A arquitetura centraliza o acesso governado e autenticado via Okta para quase 6.500 usuários e agentes de IA a sistemas corporativos como Jira, GitHub e Splunk. Esse modelo reforça a segurança e a auditabilidade ao atribuir cada ação executada a uma identidade nominal.",
+      "url": "https://aws.amazon.com/blogs/machine-learning/how-wex-built-a-shared-identity-aware-mcp-gateway-for-people-and-agents-with-amazon-bedrock-agentcore",
       "secondary_links": [],
-      "tags": ["Terraform", "IaC", "MCP", "Segurança", "Bedrock"]
-    },
-    {
-      "id": "imp-02",
-      "category": "implantacao",
-      "title": "Meta Muse Glimmer 1.5 e motor open-source muse-inference",
-      "date": "2026-12-18",
-      "date_label": "18/12/2026",
-      "region": "EUA",
-      "source": "Meta AI Research",
-      "summary": "Modelo agêntico local de 30B parâmetros (Apache 2.0) com checkpoints quantizados via quantization-aware distillation (QAD) em NVFP4 e INT4 (INT4w/INT8a) e drafters DFlash-2. Suportado em llama.cpp, ExecuTorch, vLLM, SGLang e TorchTitan, acompanhado do novo engine open-source muse-inference (PyTorch, ExecuTorch e Helion) para Apple Silicon, NVIDIA e AMD.",
-      "url": "https://research.meta.ai/blog/muse-glimmer-1-5",
-      "secondary_links": [],
-      "tags": ["Meta AI", "Quantização", "NVFP4", "vLLM", "SGLang"]
+      "tags": [
+        "MCP",
+        "Amazon Bedrock AgentCore",
+        "Okta",
+        "Segurança",
+        "Governança"
+      ]
     },
     {
       "id": "bp-01",
       "category": "boas-praticas",
-      "title": "Auditoria padronizada de privacidade/memorização com PANAME",
-      "date": "2026-12-09",
-      "date_label": "09/12/2026",
-      "region": "Europa",
-      "source": "CNIL + Inria + PEReN + ANSSI",
-      "summary": "Biblioteca open-source para testar riscos de memorização de dados pessoais em pipelines de CI/CD (membership inference, reconstrução de dados e attribute inference) em 5 etapas padronizadas, com wrappers nativos para OpenAI API, GGUF e TorchClassifier. Apoia a documentação de conformidade GDPR (EDPB Opinion 08/2024), embora os autores ressaltem que um resultado negativo não elimina definitivamente o risco frente a novas técnicas de ataque.",
-      "url": "https://www.cnil.fr/en/paname",
-      "secondary_links": [],
-      "tags": ["Privacidade", "GDPR", "CI/CD", "Auditoria", "Segurança"]
-    },
-    {
-      "id": "bp-02",
-      "category": "boas-praticas",
-      "title": "Testes de regressão para trocas silenciosas em APIs e controle de unit economics",
-      "date": "2026-12-22",
-      "date_label": "22/12/2026 e 05/12/2026",
-      "region": "Global",
-      "source": "Global AI Community / Bain & Company",
-      "summary": "A substituição sem troca de alias no deepseek-flash (14/12) impede fixar a versão anterior via API, exigindo suítes automatizadas de evals disparadas continuamente a cada atualização de provedor. No lado financeiro, a pesquisa da Bain reforça avaliar custo por tarefa concluída (e não preço por token): empresas que medem unit economics reportam 75% de ROI atingido ou superado, contra 45% das que não medem.",
-      "url": "https://globalai.community/blog/model-releases-week-51-2026",
-      "secondary_links": [
-        {
-          "label": "SDCExec / Bain",
-          "url": "https://www.sdcexec.com/software-technology/ai-ar/news/22979168/bain-company-agentic-ai-costs-why-77-of-cfos-are-caught-off-guard"
-        }
-      ],
-      "tags": ["Evals", "Regressão", "Unit Economics", "FinOps", "API Governance"]
-    },
-    {
-      "id": "ino-01",
-      "category": "inovacao",
-      "title": "Voz full-duplex com visão contínua",
-      "date": "2026-12-20",
-      "date_label": "Semana 14–20/12/2026",
+      "title": "Projetando para modelos em rápida mudança: Gerenciando o fim de vida útil de foundation models no Amazon Bedrock",
+      "date": "2026-12-28",
+      "date_label": "28/12/2026",
       "region": "EUA",
-      "source": "OpenAI & Google (Global AI Community)",
-      "summary": "Ambos os provedores avançaram em modelos full-duplex capazes de manter fluxo bidirecional de áudio enquanto acompanham câmera ou tela compartilhada em tempo real (com variantes leves sem vídeo para faixas gratuitas). Abre espaço para agentes de suporte e operação de campo orientados por estado visual contínuo.",
-      "url": "https://globalai.community/blog/model-releases-week-51-2026",
+      "source": "AWS Machine Learning Blog",
+      "summary": "Foundation models no Amazon Bedrock seguem um ciclo de vida formal de Active, Legacy e End-of-Life, exigindo preparo arquitetural para evitar migrações reativas de última hora. O guia apresenta práticas em tempo de projeto para mitigar riscos operacionais: inventário de modelos por região, externalização do model ID como configuração, harness contínuo de evals e um fallback pré-qualificado. A padronização reduz custos de retrabalho e garante continuidade diante da descontinuação acelerada de modelos.",
+      "url": "https://aws.amazon.com/blogs/machine-learning/design-for-fast-changing-models-managing-foundation-model-end-of-life-on-amazon-bedrock",
       "secondary_links": [],
-      "tags": ["Full-Duplex", "Voz", "Multimodal", "Tempo Real"]
-    },
-    {
-      "id": "ino-02",
-      "category": "inovacao",
-      "title": "Background long decode de até 1M tokens e código seguro por padrão",
-      "date": "2026-12-18",
-      "date_label": "18/12/2026",
-      "region": "EUA",
-      "source": "Google DeepMind",
-      "summary": "O Gemini Helium introduz geração assíncrona em background de até 1M tokens na janela unificada (além do limite síncrono de 128K) e eleva a geração de código seguro desde o início no benchmark interno TrustyWebBench v1.8 (7,5% vs. 1,5% no Hydrogen).",
-      "url": "https://deepmind.google/models/model-cards/gemini-helium/",
-      "secondary_links": [
-        {
-          "label": "Google Blog",
-          "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/"
-        }
-      ],
-      "tags": ["Long Decode", "Assíncrono", "AppSec", "TrustyWebBench"]
-    },
-    {
-      "id": "ino-03",
-      "category": "inovacao",
-      "title": "Inspeção multimodal iterativa para engenharia e CAD",
-      "date": "2026-12-17",
-      "date_label": "17/12/2026",
-      "region": "Europa / EUA",
-      "source": "Mistral AI",
-      "summary": "Os modelos Mistral 5 demonstram ciclos agênticos de autoinspeção visual (renderização → revisão → ajuste de shaders e geometria procedural), alcançando resultados competitivos em Agentic CAD-QA e superando modelos fechados anteriores como Opus 5.5 nesse nicho técnico.",
-      "url": "https://mistral.ai/news/mistral-5/",
-      "secondary_links": [],
-      "tags": ["CAD-QA", "Autoinspeção", "Shaders", "Agentes Multimodais"]
+      "tags": [
+        "Amazon Bedrock",
+        "Foundation Models",
+        "Evals",
+        "Ciclo de Vida",
+        "Resiliência"
+      ]
     }
   ]
 }

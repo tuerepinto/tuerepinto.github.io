@@ -15,6 +15,7 @@ concurrency:
 jobs:
   build-and-commit:
     runs-on: ubuntu-latest
+    environment: LLM_API_KEY
     timeout-minutes: 10
     steps:
       # Antes de colocar em produção, fixe as actions na tag ou SHA mais recente
@@ -26,9 +27,23 @@ jobs:
         with:
           enable-cache: true
 
+      - name: Validar credencial da LLM
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "${LLM_API_KEY}" ] && [ -z "${OPENAI_API_KEY}" ]; then
+            echo "::error::Nenhuma credencial LLM disponível no Environment 'production'. Configure o secret LLM_API_KEY ou OPENAI_API_KEY."
+            exit 1
+          fi
+          echo "Credencial da LLM disponível."
+
       - name: Gerar edição do dia
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gpt-4o-mini' }}
         run: uv run scripts/build_briefing.py
 
       - name: Commit e push idempotentes

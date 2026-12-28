@@ -3,10 +3,10 @@
   "editions": [
     {
       "date": "2026-12-28",
-      "label": "Edição Inaugural — 28/12/2026",
+      "label": "Edição Diária — 28/12/2026",
       "path": "./data/archive/2026-12-28.json",
-      "item_count": 18,
-      "is_inaugural": true
+      "item_count": 3,
+      "is_inaugural": false
     }
   ]
 }
