@@ -17,7 +17,7 @@ import feedparser
 import httpx
 from bs4 import BeautifulSoup
 from openai import OpenAI
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 # ---------------------------------------------------------------------------
 # Caminhos e constantes da estrutura do repositório
@@ -43,6 +43,51 @@ CategoryId = Literal[
     "boas-praticas",
     "inovacao",
 ]
+
+RegionId = Literal["Brasil", "EUA", "Europa", "China", "Global"]
+
+CANONICAL_REGIONS: tuple[RegionId, ...] = (
+    "Brasil",
+    "EUA",
+    "Europa",
+    "China",
+    "Global",
+)
+
+REGION_ORDER: dict[str, int] = {region: idx for idx, region in enumerate(CANONICAL_REGIONS)}
+
+REGION_ALIASES: dict[str, RegionId] = {
+    "brasil": "Brasil",
+    "brazil": "Brasil",
+    "br": "Brasil",
+    "pt-br": "Brasil",
+    "eua": "EUA",
+    "us": "EUA",
+    "usa": "EUA",
+    "estados unidos": "EUA",
+    "united states": "EUA",
+    "américa do norte": "EUA",
+    "america do norte": "EUA",
+    "europa": "Europa",
+    "europe": "Europa",
+    "eu": "Europa",
+    "ue": "Europa",
+    "frança": "Europa",
+    "franca": "Europa",
+    "france": "Europa",
+    "alemanha": "Europa",
+    "germany": "Europa",
+    "reino unido": "Europa",
+    "uk": "Europa",
+    "china": "China",
+    "cn": "China",
+    "global": "Global",
+    "worldwide": "Global",
+    "internacional": "Global",
+    "international": "Global",
+    "multi-região": "Global",
+    "multi-regiao": "Global",
+}
 
 CATEGORY_PREFIX: dict[CategoryId, str] = {
     "artigos": "art",
@@ -101,9 +146,60 @@ DEFAULT_CATEGORIES: list[dict[str, Any]] = [
 
 CATEGORY_ORDER: dict[str, int] = {cat["id"]: cat["order"] for cat in DEFAULT_CATEGORIES}
 
-# Fontes padrão. Recomenda-se validar endpoints com `--check-sources`
-# ou sobrescrevê-los em `config/sources.json`.
-DEFAULT_SOURCES: list[dict[str, str]] = [
+# Termos usados para filtrar feeds gerais (principalmente portais brasileiros)
+# com fronteira de palavra (\b) para evitar falsos positivos como "ia" em "dia".
+AI_FILTER_KEYWORDS: list[str] = [
+    "ia",
+    "ai",
+    "inteligência artificial",
+    "inteligencia artificial",
+    "ia generativa",
+    "genai",
+    "llm",
+    "llms",
+    "agente",
+    "agentes",
+    "agentic",
+    "bedrock",
+    "sagemaker",
+    "vertex",
+    "gemini",
+    "openai",
+    "anthropic",
+    "claude",
+    "deepseek",
+    "mistral",
+    "qwen",
+    "llama",
+    "sabiá",
+    "sabia",
+    "maritaca",
+    "gpu",
+    "gpus",
+    "nvidia",
+    "rag",
+    "mcp",
+    "fine-tuning",
+    "machine learning",
+    "aprendizado de máquina",
+    "aprendizado de maquina",
+    "deep learning",
+    "transformer",
+    "inferência",
+    "inferencia",
+    "token",
+    "tokens",
+    "modelo de linguagem",
+    "modelos de linguagem",
+    "data center",
+    "datacenter",
+    "pbia",
+]
+
+# Fontes padrão. Valide sempre com `--check-sources` ou sobrescreva em `config/sources.json`.
+# Sugestão adicional para `config/sources.json` (verifique HTTPS/redirect antes de ativar):
+# Agência FAPESP RSS: http://agencia.fapesp.br/rss/
+DEFAULT_SOURCES: list[dict[str, Any]] = [
     {
         "name": "arXiv (cs.AI, cs.CL, cs.LG)",
         "region": "Global",
@@ -138,13 +234,85 @@ DEFAULT_SOURCES: list[dict[str, str]] = [
         "url": "https://openai.com/news/rss.xml",
         "kind": "rss",
     },
+    {
+        "name": "AWS Brasil Blog",
+        "region": "Brasil",
+        "url": "https://aws.amazon.com/pt/blogs/aws-brasil/feed/",
+        "kind": "rss",
+        "keywords": AI_FILTER_KEYWORDS,
+    },
+    {
+        "name": "Google Brasil Blog",
+        "region": "Brasil",
+        "url": "https://blog.google/intl/pt-br/feed/",
+        "kind": "rss",
+        "keywords": AI_FILTER_KEYWORDS,
+    },
+    {
+        "name": "Teletime",
+        "region": "Brasil",
+        "url": "https://teletime.com.br/feed/",
+        "kind": "rss",
+        "keywords": AI_FILTER_KEYWORDS,
+    },
+    {
+        "name": "Mobile Time",
+        "region": "Brasil",
+        "url": "https://www.mobiletime.com.br/feed/",
+        "kind": "rss",
+        "keywords": AI_FILTER_KEYWORDS,
+    },
 ]
 
 TRACKING_PARAMS = {"fbclid", "gclid", "mc_cid", "mc_eid", "ref"}
+REGION_SPLIT_RE = re.compile(r"\s*(?:/|,|;|\+|\||&|\be\b|\band\b)\s*", re.IGNORECASE)
 
 
 # ---------------------------------------------------------------------------
-# Modelos Pydantic (contrato exato de data/latest.json e data/manifest.json)
+# Normalização de regiões (suporta simples e compostas + destaque Brasil)
+# ---------------------------------------------------------------------------
+
+
+def parse_regions(raw_region: str | None, fallback: str = "Global") -> list[RegionId]:
+    """Converte strings simples ou compostas (ex.: 'Europa / EUA') em regiões canônicas."""
+    found: set[RegionId] = set()
+    if raw_region:
+        cleaned = re.sub(r"[()]", " / ", raw_region)
+        for token in REGION_SPLIT_RE.split(cleaned):
+            norm = token.strip().lower()
+            if not norm:
+                continue
+            canonical = REGION_ALIASES.get(norm)
+            if canonical:
+                found.add(canonical)
+
+    if not found and fallback and fallback != raw_region:
+        return parse_regions(fallback, fallback="Global")
+    if not found:
+        return ["Global"]
+
+    return sorted(found, key=lambda r: REGION_ORDER[r])
+
+
+def format_region_label(regions: list[RegionId]) -> str:
+    return " / ".join(regions)
+
+
+def sort_regions(regions: list[RegionId]) -> list[RegionId]:
+    return sorted(set(regions), key=lambda r: REGION_ORDER[r])
+
+
+def compile_keyword_regex(keywords: list[str] | None) -> re.Pattern[str] | None:
+    if not keywords:
+        return None
+    escaped = [re.escape(k.strip()) for k in keywords if k and k.strip()]
+    if not escaped:
+        return None
+    return re.compile(r"\b(?:" + "|".join(escaped) + r")\b", re.IGNORECASE)
+
+
+# ---------------------------------------------------------------------------
+# Modelos Pydantic (contrato de data/latest.json e data/manifest.json)
 # ---------------------------------------------------------------------------
 
 
@@ -159,12 +327,23 @@ class BriefingItem(BaseModel):
     title: str
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     date_label: str
-    region: str
+    region: str = "Global"
+    regions: list[RegionId] = Field(default_factory=list)
+    is_brazil: bool = False
     source: str
     summary: str
     url: str
     secondary_links: list[SecondaryLink] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def normalize_region_fields(self) -> BriefingItem:
+        raw = " / ".join(self.regions) if self.regions else self.region
+        normalized = parse_regions(raw, fallback="Global")
+        self.regions = normalized
+        self.region = format_region_label(normalized)
+        self.is_brazil = "Brasil" in normalized
+        return self
 
 
 class CategoryDef(BaseModel):
@@ -179,9 +358,26 @@ class EditionMeta(BaseModel):
     edition_label: str
     audience: str = "Arquiteto de Sistemas especialista em IA"
     language: str = "pt-BR"
-    coverage: list[str] = Field(default_factory=lambda: ["EUA", "Europa", "China", "Global"])
+    coverage: list[RegionId] = Field(default_factory=lambda: list(CANONICAL_REGIONS))
+    active_regions: list[RegionId] = Field(default_factory=list)
+    brazil_count: int = 0
     note: str
     total_items: int
+
+    @model_validator(mode="after")
+    def normalize_coverage(self) -> EditionMeta:
+        parsed_coverage: set[RegionId] = set()
+        for value in self.coverage:
+            parsed_coverage.update(parse_regions(value, fallback="Global"))
+        parsed_coverage.update(CANONICAL_REGIONS)
+        self.coverage = sort_regions(list(parsed_coverage))
+
+        if self.active_regions:
+            parsed_active: set[RegionId] = set()
+            for value in self.active_regions:
+                parsed_active.update(parse_regions(value, fallback="Global"))
+            self.active_regions = sort_regions(list(parsed_active))
+        return self
 
 
 class BriefingEdition(BaseModel):
@@ -190,12 +386,23 @@ class BriefingEdition(BaseModel):
     radar: dict[str, Any] = Field(default_factory=dict)
     items: list[BriefingItem] = Field(default_factory=list)
 
+    @model_validator(mode="after")
+    def sync_region_stats(self) -> BriefingEdition:
+        active: set[RegionId] = set()
+        for item in self.items:
+            active.update(item.regions)
+        self.meta.active_regions = sort_regions(list(active))
+        self.meta.brazil_count = sum(1 for item in self.items if item.is_brazil)
+        self.meta.total_items = len(self.items)
+        return self
+
 
 class ManifestEntry(BaseModel):
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     label: str
     path: str
     item_count: int
+    brazil_count: int = 0
     is_inaugural: bool = False
 
 
@@ -251,7 +458,6 @@ def canonicalize_url(raw_url: str) -> str:
     scheme = parsed.scheme.lower()
     netloc = parsed.netloc.lower()
 
-    # arXiv costuma retornar http:// nos campos Atom; promove para https://
     if scheme == "http" and netloc in {"arxiv.org", "www.arxiv.org"}:
         scheme = "https"
 
@@ -267,6 +473,14 @@ def canonicalize_url(raw_url: str) -> str:
 def is_valid_https_url(url: str) -> bool:
     parsed = urlparse(url)
     return parsed.scheme == "https" and bool(parsed.netloc)
+
+
+def strip_json_fences(raw_text: str) -> str:
+    text = raw_text.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"\s*```$", "", text)
+    return text.strip()
 
 
 def write_json(path: Path, payload: Any) -> None:
@@ -317,7 +531,6 @@ def find_balanced_literal(source: str, start_idx: int) -> tuple[str, int] | None
                 in_line_comment = False
             i += 1
             continue
-
         if in_block_comment:
             if ch == "*" and nxt == "/":
                 in_block_comment = False
@@ -325,7 +538,6 @@ def find_balanced_literal(source: str, start_idx: int) -> tuple[str, int] | None
                 continue
             i += 1
             continue
-
         if in_single:
             if ch == "\\":
                 i += 2
@@ -334,7 +546,6 @@ def find_balanced_literal(source: str, start_idx: int) -> tuple[str, int] | None
                 in_single = False
             i += 1
             continue
-
         if in_double:
             if ch == "\\":
                 i += 2
@@ -343,7 +554,6 @@ def find_balanced_literal(source: str, start_idx: int) -> tuple[str, int] | None
                 in_double = False
             i += 1
             continue
-
         if in_template:
             if ch == "\\":
                 i += 2
@@ -402,6 +612,7 @@ def update_manifest(edition: BriefingEdition, is_inaugural: bool = False) -> Non
             label=edition.meta.edition_label,
             path=f"./data/archive/{edition.meta.edition_date}.json",
             item_count=edition.meta.total_items,
+            brazil_count=edition.meta.brazil_count,
             is_inaugural=is_inaugural,
         )
     )
@@ -429,23 +640,16 @@ def extract_from_html(html_path: Path, in_place: bool = False) -> int:
     if soup.head is None and soup.html is not None:
         soup.html.insert(0, head)
 
-    # 1. Extrai todos os blocos <style> para styles.css
     style_tags = soup.find_all("style")
     css_chunks = [tag.get_text() for tag in style_tags if tag.get_text().strip()]
     if css_chunks:
         styles_content = "\n\n".join(chunk.strip() for chunk in css_chunks) + "\n"
         write_text(ROOT / "styles.css", styles_content)
         print(f"[ok] styles.css escrito ({len(styles_content)} caracteres).")
-
         for tag in style_tags:
             tag.decompose()
+        head.append(soup.new_tag("link", rel="stylesheet", href="./styles.css"))
 
-        css_link = soup.new_tag("link", rel="stylesheet", href="./styles.css")
-        head.append(css_link)
-    else:
-        print("[info] Nenhum bloco <style> inline encontrado.")
-
-    # 2. Analisa blocos <script> inline (ignora scripts externos com src)
     inline_scripts = [s for s in soup.find_all("script") if not s.get("src")]
     js_chunks: list[str] = []
     structured_found = False
@@ -466,8 +670,8 @@ def extract_from_html(html_path: Path, in_place: bool = False) -> int:
                     save_edition(edition, is_inaugural=True)
                     structured_found = True
                     print(
-                        f"[ok] Edição validada extraída para data/archive/"
-                        f"{edition.meta.edition_date}.json e data/latest.json."
+                        f"[ok] Edição normalizada em data/archive/"
+                        f"{edition.meta.edition_date}.json (Brasil: {edition.meta.brazil_count})."
                     )
                 else:
                     out = EXTRACTED_DIR / f"inline_json_{idx}.json"
@@ -480,28 +684,20 @@ def extract_from_html(html_path: Path, in_place: bool = False) -> int:
             script.decompose()
             continue
 
-        # Script JS comum: preserva integralmente em app.js e também inspeciona
-        # literais grandes de dados (ex.: const DATA = {...}; const ITEMS = [...];)
         js_chunks.append(body)
         for match in decl_pattern.finditer(body):
             var_name = match.group(1)
-            val_start = match.end()
-            balanced = find_balanced_literal(body, val_start)
+            balanced = find_balanced_literal(body, match.end())
             if not balanced:
                 continue
             literal, _ = balanced
             if len(literal) < 120:
                 continue
-
             try:
                 parsed_var = json.loads(literal)
             except json.JSONDecodeError:
                 out_js = EXTRACTED_DIR / f"{var_name}.js"
                 write_text(out_js, f"export const {var_name} = {literal};\n")
-                print(
-                    f"[info] Literal JS '{var_name}' salvo em {out_js.relative_to(ROOT)} "
-                    "(ajuste para JSON válido se for mover para data/)."
-                )
                 continue
 
             if isinstance(parsed_var, dict) and {"meta", "items"}.issubset(parsed_var.keys()):
@@ -509,46 +705,28 @@ def extract_from_html(html_path: Path, in_place: bool = False) -> int:
                     edition = BriefingEdition.model_validate(parsed_var)
                     save_edition(edition, is_inaugural=True)
                     structured_found = True
-                    print(
-                        f"[ok] Variável '{var_name}' validada e gravada em "
-                        f"data/archive/{edition.meta.edition_date}.json."
-                    )
                     continue
                 except ValidationError:
                     pass
 
-            out_json = EXTRACTED_DIR / f"{var_name}.json"
-            write_json(out_json, parsed_var)
-            print(f"[ok] Variável JSON '{var_name}' salva em {out_json.relative_to(ROOT)}.")
+            write_json(EXTRACTED_DIR / f"{var_name}.json", parsed_var)
 
         script.decompose()
 
     if js_chunks:
-        app_js_content = "\n\n".join(js_chunks) + "\n"
-        write_text(ROOT / "app.js", app_js_content)
-        print(f"[ok] app.js escrito ({len(app_js_content)} caracteres).")
+        write_text(ROOT / "app.js", "\n\n".join(js_chunks) + "\n")
+        (soup.body or soup).append(soup.new_tag("script", src="./app.js", defer=""))
 
-        body_tag = soup.body or soup
-        js_tag = soup.new_tag("script", src="./app.js", defer="")
-        body_tag.append(js_tag)
-    else:
-        print("[info] Nenhum bloco <script> inline de runtime encontrado.")
-
-    # 3. Escreve HTML refatorado (não sobrescreve original sem --in-place)
     target_html = html_path if in_place else html_path.with_name("index.refactored.html")
     if in_place:
-        backup_path = html_path.with_suffix(".html.bak")
-        shutil.copy2(html_path, backup_path)
-        print(f"[ok] Backup salvo em {backup_path.name}.")
-
+        shutil.copy2(html_path, html_path.with_suffix(".html.bak"))
     write_text(target_html, str(soup))
     print(f"[ok] HTML refatorado salvo em {target_html.relative_to(ROOT)}.")
 
     if not structured_found:
         print(
             "[info] Nenhum objeto no schema BriefingEdition foi detectado automaticamente. "
-            "Se o JS usa dados literais não-JSON, confira data/extracted/ e troque o carregamento "
-            "em app.js por fetch('./data/latest.json')."
+            "Confira data/extracted/ se os dados estavam em sintaxe JS."
         )
     return 0
 
@@ -558,7 +736,7 @@ def extract_from_html(html_path: Path, in_place: bool = False) -> int:
 # ---------------------------------------------------------------------------
 
 
-def load_sources() -> list[dict[str, str]]:
+def load_sources() -> list[dict[str, Any]]:
     if SOURCES_CONFIG_PATH.exists():
         data = json.loads(SOURCES_CONFIG_PATH.read_text(encoding="utf-8"))
         if not isinstance(data, list):
@@ -585,6 +763,7 @@ def check_sources() -> int:
         for src in sources:
             name = src["name"]
             url = src["url"]
+            regions = format_region_label(parse_regions(src.get("region"), fallback="Global"))
             try:
                 resp = client.get(url)
                 parsed = feedparser.parse(resp.content)
@@ -592,9 +771,12 @@ def check_sources() -> int:
                 status = "OK" if resp.status_code == 200 and count > 0 else "ATENÇÃO"
                 if status == "OK":
                     ok_count += 1
-                print(f"[{status}] {name}: HTTP {resp.status_code}, {count} entradas — {url}")
+                print(
+                    f"[{status}] [{regions}] {name}: HTTP {resp.status_code}, "
+                    f"{count} entradas — {url}"
+                )
             except httpx.HTTPError as exc:
-                print(f"[ERRO] {name}: {exc} — {url}")
+                print(f"[ERRO] [{regions}] {name}: {exc} — {url}")
 
     print(f"\nResumo: {ok_count}/{len(sources)} fontes retornaram entradas válidas.")
     return 0 if ok_count == len(sources) else 2
@@ -606,7 +788,6 @@ def fetch_recent_entries(lookback_hours: int) -> list[RawEntry]:
     seen_urls: set[str] = set()
     entries: list[RawEntry] = []
 
-    # Evita repetir URLs já publicadas na edição imediatamente anterior
     if LATEST_PATH.exists():
         try:
             prev = BriefingEdition.model_validate_json(LATEST_PATH.read_text(encoding="utf-8"))
@@ -621,8 +802,9 @@ def fetch_recent_entries(lookback_hours: int) -> list[RawEntry]:
     ) as client:
         for src in sources:
             name = src["name"]
-            region = src.get("region", "Global")
+            region = format_region_label(parse_regions(src.get("region"), fallback="Global"))
             feed_url = src["url"]
+            keyword_re = compile_keyword_regex(src.get("keywords"))
             try:
                 resp = client.get(feed_url)
                 resp.raise_for_status()
@@ -652,6 +834,11 @@ def fetch_recent_entries(lookback_hours: int) -> list[RawEntry]:
                     getattr(item, "summary", "") or getattr(item, "description", ""),
                     max_chars=1200,
                 )
+
+                # Filtra feeds generalistas (ex.: portais BR) por aderência a IA/GenAI
+                if keyword_re and not keyword_re.search(f"{title} {summary}"):
+                    continue
+
                 seen_urls.add(url)
                 entries.append(
                     RawEntry(
@@ -664,7 +851,13 @@ def fetch_recent_entries(lookback_hours: int) -> list[RawEntry]:
                     )
                 )
 
-    entries.sort(key=lambda e: e.published_at, reverse=True)
+    # Prioriza itens do Brasil primeiro para não serem cortados pelo limite do prompt
+    entries.sort(
+        key=lambda e: (
+            "Brasil" not in parse_regions(e.region, fallback="Global"),
+            -e.published_at.timestamp(),
+        )
+    )
     return entries
 
 
@@ -676,13 +869,13 @@ def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
     if not api_key:
         raise RuntimeError("Defina LLM_API_KEY (ou OPENAI_API_KEY) no ambiente.")
     if not model:
-        raise RuntimeError("Defina LLM_MODEL no ambiente (ex.: o modelo da sua API/Ollama).")
+        raise RuntimeError("Defina LLM_MODEL no ambiente (ex.: gemini-4-hydrogen).")
 
     client = OpenAI(api_key=api_key, base_url=base_url)
 
     system_prompt = (
         "Você é editor técnico de um one-page diário sobre GenAI, LLMs e arquitetura de "
-        "sistemas de IA voltado para um arquiteto de sistemas especialista em IA.\n"
+        "sistemas de IA voltado para um arquiteto de sistemas especialista em IA no Brasil.\n"
         "Regras estritas:\n"
         "1. Use EXCLUSIVAMENTE os itens fornecidos na entrada. Nunca invente fatos, números, "
         "datas ou URLs.\n"
@@ -693,9 +886,14 @@ def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
         "de custo ou segurança.\n"
         "4. Classifique cada item relevante em UMA das 7 categorias exatas: "
         "'artigos', 'estudos', 'noticias-de-mercado', 'evolucao', 'implantacao', "
-        "'boas-praticas', 'inovacao'. Se não houver item para uma categoria, simplesmente omita.\n"
-        "5. Copie o campo `url` EXATAMENTE como recebido na entrada.\n"
-        "6. Responda apenas com JSON válido no formato:\n"
+        "'boas-praticas', 'inovacao'. Se não houver item para uma categoria, omita.\n"
+        "5. No campo `region`, use apenas estas regiões canônicas: "
+        "'Brasil', 'EUA', 'Europa', 'China', 'Global'. "
+        "Quando envolver mais de uma região, combine com ' / ' (ex.: 'Brasil / Global', "
+        "'EUA / Global', 'Europa / EUA'). Dê prioridade editorial a itens relevantes ao Brasil "
+        "(pesquisa nacional, modelos pt-BR, infraestrutura local, regulação ou anúncios AWS/Google Brasil).\n"
+        "6. Copie o campo `url` EXATAMENTE como recebido na entrada.\n"
+        "7. Responda apenas com JSON válido no formato:\n"
         '{"items": [{"category": "...", "title": "...", "date": "YYYY-MM-DD", '
         '"date_label": "DD/MM/YYYY", "region": "...", "source": "...", '
         '"summary": "...", "url": "https://...", "secondary_links": [], "tags": ["..."]}]}'
@@ -730,7 +928,7 @@ def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
         ],
     )
 
-    raw_content = response.choices[0].message.content or "{}"
+    raw_content = strip_json_fences(response.choices[0].message.content or "{}")
     return LLMSelection.model_validate_json(raw_content)
 
 
@@ -743,7 +941,7 @@ def build_validated_edition(
     allowlist: dict[str, RawEntry] = {canonicalize_url(e.url): e for e in entries}
     dedup_urls: set[str] = set()
     counters: dict[CategoryId, int] = {k: 0 for k in CATEGORY_PREFIX}
-    final_items: list[BriefingItem] = []
+    prelim_items: list[tuple[CategoryId, bool, dict[str, Any]]] = []
 
     for item in llm_result.items:
         norm_url = canonicalize_url(item.url)
@@ -754,6 +952,12 @@ def build_validated_edition(
             continue
         dedup_urls.add(norm_url)
 
+        src_entry = allowlist[norm_url]
+        # Combina a região atribuída pelo LLM com a região oficial da fonte quando for Brasil
+        parsed_regions = parse_regions(item.region, fallback=src_entry.region)
+        if "Brasil" in parse_regions(src_entry.region, fallback="Global"):
+            parsed_regions = sort_regions([*parsed_regions, "Brasil"])
+
         valid_secondary = [
             SecondaryLink(label=link.label, url=canonicalize_url(link.url))
             for link in item.secondary_links
@@ -761,29 +965,37 @@ def build_validated_edition(
             and canonicalize_url(link.url) in allowlist
         ]
 
-        counters[item.category] += 1
-        prefix = CATEGORY_PREFIX[item.category]
-        item_id = f"{prefix}-{counters[item.category]:02d}"
-
-        final_items.append(
-            BriefingItem(
-                id=item_id,
-                category=item.category,
-                title=item.title.strip(),
-                date=item.date,
-                date_label=item.date_label.strip(),
-                region=item.region.strip() or allowlist[norm_url].region,
-                source=item.source.strip() or allowlist[norm_url].source_name,
-                summary=item.summary.strip(),
-                url=allowlist[norm_url].url,
-                secondary_links=valid_secondary,
-                tags=[t.strip() for t in item.tags if t.strip()][:6],
+        is_brazil = "Brasil" in parsed_regions
+        prelim_items.append(
+            (
+                item.category,
+                is_brazil,
+                {
+                    "category": item.category,
+                    "title": item.title.strip(),
+                    "date": item.date,
+                    "date_label": item.date_label.strip(),
+                    "region": format_region_label(parsed_regions),
+                    "regions": parsed_regions,
+                    "is_brazil": is_brazil,
+                    "source": item.source.strip() or src_entry.source_name,
+                    "summary": item.summary.strip(),
+                    "url": src_entry.url,
+                    "secondary_links": valid_secondary,
+                    "tags": [t.strip() for t in item.tags if t.strip()][:6],
+                },
             )
         )
 
-    final_items.sort(key=lambda x: (CATEGORY_ORDER[x.category], x.id))
+    # Dentro de cada categoria, itens do Brasil sempre aparecem primeiro
+    prelim_items.sort(key=lambda row: (CATEGORY_ORDER[row[0]], not row[1]))
 
-    # Preserva o bloco `radar` da edição anterior para manter o painel consistente
+    final_items: list[BriefingItem] = []
+    for category, _, payload in prelim_items:
+        counters[category] += 1
+        item_id = f"{CATEGORY_PREFIX[category]}-{counters[category]:02d}"
+        final_items.append(BriefingItem(id=item_id, **payload))
+
     radar_data: dict[str, Any] = {}
     if LATEST_PATH.exists():
         try:
@@ -793,17 +1005,18 @@ def build_validated_edition(
             pass
 
     formatted_date = datetime.strptime(edition_date, "%Y-%m-%d").strftime("%d/%m/%Y")
-    regions = sorted({item.region for item in final_items}) or ["Global"]
+    brazil_total = sum(1 for item in final_items if item.is_brazil)
 
     return BriefingEdition(
         meta=EditionMeta(
             edition_date=edition_date,
             edition_label=f"Edição Diária — {formatted_date}",
-            coverage=regions,
+            coverage=list(CANONICAL_REGIONS),
             note=(
                 f"Curadoria automática com itens publicados nas últimas {lookback_hours}h "
-                "e validados contra a allowlist de fontes oficiais. Categorias sem novidades "
-                "validadas permanecem vazias."
+                "e validados contra a allowlist de fontes oficiais "
+                f"(Brasil, EUA, Europa, China e Global). Destaques do Brasil nesta edição: "
+                f"{brazil_total}."
             ),
             total_items=len(final_items),
         ),
@@ -824,10 +1037,11 @@ def run_daily(lookback_hours: int, dry_run: bool, write_empty: bool) -> int:
         print("[info] Sem novidades validadas na janela. Mantendo data/latest.json inalterado.")
         return 0
 
-    if entries:
-        llm_result = call_llm_curate(entries=entries, edition_date=edition_date)
-    else:
-        llm_result = LLMSelection(items=[])
+    llm_result = (
+        call_llm_curate(entries=entries, edition_date=edition_date)
+        if entries
+        else LLMSelection(items=[])
+    )
 
     edition = build_validated_edition(
         llm_result=llm_result,
@@ -846,15 +1060,10 @@ def run_daily(lookback_hours: int, dry_run: bool, write_empty: bool) -> int:
 
     save_edition(edition, is_inaugural=False)
     print(
-        f"[ok] Edição {edition_date} gravada com {edition.meta.total_items} itens validados "
-        "em data/archive/, data/latest.json e data/manifest.json."
+        f"[ok] Edição {edition_date} gravada ({edition.meta.total_items} itens, "
+        f"{edition.meta.brazil_count} do Brasil)."
     )
     return 0
-
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 
 def parse_args() -> argparse.Namespace:
@@ -897,7 +1106,6 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-
     if args.extract_html:
         return extract_from_html(args.extract_html, in_place=args.in_place)
     if args.check_sources:
