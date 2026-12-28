@@ -35,8 +35,8 @@ SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
 USER_AGENT = "GenAI-Briefing-Bot/1.0 (+https://github.com)"
 
 CategoryId = Literal[
-    "artigos",
-    "estudos",
+    "artigos-estudos",
+    "cyber-security",
     "noticias-de-mercado",
     "evolucao",
     "implantacao",
@@ -90,8 +90,8 @@ REGION_ALIASES: dict[str, RegionId] = {
 }
 
 CATEGORY_PREFIX: dict[CategoryId, str] = {
-    "artigos": "art",
-    "estudos": "est",
+    "artigos-estudos": "ae",
+    "cyber-security": "cyb",
     "noticias-de-mercado": "mkt",
     "evolucao": "evo",
     "implantacao": "imp",
@@ -101,16 +101,16 @@ CATEGORY_PREFIX: dict[CategoryId, str] = {
 
 DEFAULT_CATEGORIES: list[dict[str, Any]] = [
     {
-        "id": "artigos",
+        "id": "artigos-estudos",
         "order": 1,
-        "label": "Artigos",
-        "subtitle": "Relatos de engenharia e arquiteturas de referência",
+        "label": "Artigos & Estudos",
+        "subtitle": "Relatos de engenharia, papers e whitepapers",
     },
     {
-        "id": "estudos",
+        "id": "cyber-security",
         "order": 2,
-        "label": "Estudos",
-        "subtitle": "Papers e whitepapers",
+        "label": "Cyber Security",
+        "subtitle": "Segurança, privacidade e ameaças",
     },
     {
         "id": "noticias-de-mercado",
@@ -882,10 +882,10 @@ def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
         "2. Traduza títulos e resumos fielmente para português do Brasil, preservando siglas, "
         "nomenclaturas de modelos e termos técnicos no original (ex.: MoE, KV cache, RAG, LoRA, "
         "quantization, benchmarks, evals, Tool Calling, MCP).\n"
-        "3. Foque cada resumo (2 a 4 frases diretas) no impacto arquitetural, operacional, "
+        "3. Foque cada resumo (2 a 6 frases diretas) no impacto arquitetural, operacional, "
         "de custo ou segurança.\n"
         "4. Classifique cada item relevante em UMA das 7 categorias exatas: "
-        "'artigos', 'estudos', 'noticias-de-mercado', 'evolucao', 'implantacao', "
+        "'artigos-estudos', 'cyber-security', 'noticias-de-mercado', 'evolucao', 'implantacao', "
         "'boas-praticas', 'inovacao'. Se não houver item para uma categoria, omita.\n"
         "5. No campo `region`, use apenas estas regiões canônicas: "
         "'Brasil', 'EUA', 'Europa', 'China', 'Global'. "

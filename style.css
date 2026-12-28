@@ -33,8 +33,10 @@
   --brasil-text: #7fdba9;
 
   /* Cores das 7 categorias */
+  --cat-artigos-estudos: #88a4c8;
+  --cat-cyber-security: #c77d89;
   --cat-artigos: #88a4c8;
-  --cat-estudos: #9d8cc7;
+  --cat-estudos: #88a4c8;
   --cat-mercado: #d09a6a;
   --cat-evolucao: #78a98a;
   --cat-implantacao: #63aeb4;
@@ -84,8 +86,10 @@
   --brasil-border: rgba(31, 122, 73, 0.4);
   --brasil-text: #165d37;
 
+  --cat-artigos-estudos: #4f7199;
+  --cat-cyber-security: #9b4f5d;
   --cat-artigos: #4f7199;
-  --cat-estudos: #745d9d;
+  --cat-estudos: #4f7199;
   --cat-mercado: #9a6238;
   --cat-evolucao: #47765a;
   --cat-implantacao: #347f87;
@@ -126,8 +130,10 @@
   --brasil-border: #000000;
   --brasil-text: #000000;
 
+  --cat-artigos-estudos: #000000;
+  --cat-cyber-security: #222222;
   --cat-artigos: #000000;
-  --cat-estudos: #222222;
+  --cat-estudos: #000000;
   --cat-mercado: #333333;
   --cat-evolucao: #000000;
   --cat-implantacao: #444444;
