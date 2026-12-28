@@ -1,90 +1,1101 @@
-<!doctype html>
-<html>
-  <head>
-      <meta charset="utf-8">
-      <meta name="description" content="">
-      <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Tuerê Pinto - a codding landing page template for codrops</title>
-      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-      <link href="https://fonts.googleapis.com/css?family=Nunito+Sans:300,400,600,700,800,900" rel="stylesheet">
-      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/styles/railscasts.min.css">
-      <link rel="stylesheet" href="scribbler-global.css">
-      <link rel="stylesheet" href="scribbler-landing.css">
-  </head>
-  <body>
-    <div class="hero">
-      <h1 class="hero__title">Tuerê Pinto</h1>
-      <p class="hero__description">Desenvolvedor back-end, estudante e palestrante de tecnologias Java & Kotlin.</p>
-    </div>
-    <div class="hero__terminal">
-      <pre>
-        <!-- Place your demo code here -->
-        <code class="shell-session demo">tuerepinto.github.io ~ $ </code>
-      </pre>
-    </div>
-    <div class="wrapper">
-      <div class="installation">
-        <h3 class="section__title">Perfil</h3>
-        <div class="tab__container">
-          <ul class="tab__menu">
-            <li class="tab active" data-tab="mac">profissional</li>
-            <li class="tab" data-tab="linux">acadêmico</li>
-            <li class="tab" data-tab="win">pessoal</li>
-          </ul>
-          <pre class="nohighlight code">
-            <code class="tab__pane active mac">$ cd ~/back-end/developer</code>
-            <code class="tab__pane linux">$ apt-get install speaker-java | speaker-Kotlin | all-technologic</code>
-            <code class="tab__pane win">$ mkdir ~/back-end/developer/skill_alexa</code>
-          </pre>
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One-Page GenAI — Briefing de Arquitetura (28/12/2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+
+<body>
+
+  <!-- CABEÇALHO EXECUTIVO -->
+  <header class="masthead">
+    <div class="container">
+      <div class="masthead-top">
+        <div>
+          <div class="edition-badge">
+            <span class="edition-dot" aria-hidden="true"></span>
+            EDIÇÃO INAUGURAL • 28/12/2026
+          </div>
+          <h1>One-Page GenAI — Briefing de Arquitetura</h1>
+          <p class="masthead-subtitle">Curadoria diária das 06:00 • Fontes primárias validadas (EUA, Europa &amp; China)
+          </p>
+        </div>
+        <button id="themeToggleTop" class="ctrl-btn" type="button" aria-label="Alternar tema escuro e claro">
+          <span id="themeIconTop">☀</span>
+          <span id="themeLabelTop">Tema Claro</span>
+        </button>
+      </div>
+<!-- 
+      <details class="editorial-note">
+        <summary>
+          <span>Nota editorial da edição inaugural (28/12/2026) — Escopo &amp; janela temporal</span>
+          <span class="mono" style="font-size:11px;">ver detalhes ▾</span>
+        </summary>
+        <div class="editorial-note-body">
+          As próximas edições automáticas das <strong>06:00</strong> filtrarão estritamente novidades das últimas
+          <strong>24 horas</strong>. Para validar o formato executivo hoje, esta edição inaugural consolida os materiais
+          oficiais mais recentes de <strong>dezembro de 2026</strong> (com dois estudos/pesquisas de referência de
+          setembro e novembro explicitamente datados). Todos os termos técnicos, siglas e nomenclaturas oficiais são
+          preservados no original.
+        </div>
+      </details> -->
+
+      <!-- FAIXA DE KPIs DINÂMICOS -->
+      <div class="kpi-strip" aria-label="Indicadores da edição">
+        <div class="kpi-card">
+          <span class="kpi-label">Itens na visualização</span>
+          <span class="kpi-value" id="kpiItems">18 itens validados</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Cobertura temática</span>
+          <span class="kpi-value" id="kpiCategories">7 categorias</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Escopo geográfico</span>
+          <span class="kpi-value">3 polos regionais + global</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Cadência automática</span>
+          <span class="kpi-value">Próxima: 29/12 às 06:00</span>
         </div>
       </div>
-      <!-- TODO Atividades -->
-      <div class="feature">
-        <div class="feature__item">
-          <h3 class="section__title">Carreira Java</h3>
-          <p>Texto em processo de escrita...</p>
+    </div>
+  </header>
+
+  <!-- PAINEL RADAR DE SINAIS — DEZ/2026 -->
+  <div class="container">
+    <section class="radar-section" id="radarSection" data-open="true" aria-label="Radar de Sinais Dezembro 2026">
+      <button class="radar-header" id="radarToggle" type="button" aria-expanded="true">
+        <div class="radar-title-wrap">
+          <span class="radar-title">Radar de Sinais — Dez/2026</span>
+          <span class="radar-tag">SemiAnalysis • Bain &amp; Company • Modelos Validados</span>
         </div>
-        <div class="feature__item">
-          <h3 class="section__title">Carreira Kotlin</h3>
-          <p>Texto em processo de escrita...</p>
+        <span class="radar-chevron">▾</span>
+      </button>
+
+      <div class="radar-body">
+        <div class="radar-charts-grid">
+          <!-- GRÁFICO 1: RITMO DE LANÇAMENTOS (SVG PURO) -->
+          <div class="chart-box">
+            <div class="chart-box-title">
+              <span>1. Ritmo de Lançamentos (Q2–Q4 2026)</span>
+              <span class="chart-box-source">SemiAnalysis / TradingView</span>
+            </div>
+            <svg viewBox="0 0 380 155" width="100%" role="img"
+              aria-label="Gráfico de barras mostrando Q2 com 61, Q3 com 118 e Q4 com 228 modelos lançados">
+              <!-- Linhas de grade sutis -->
+              <line x1="40" y1="20" x2="360" y2="20" stroke="var(--border)" stroke-dasharray="3,3" />
+              <line x1="40" y1="55" x2="360" y2="55" stroke="var(--border)" stroke-dasharray="3,3" />
+              <line x1="40" y1="90" x2="360" y2="90" stroke="var(--border)" stroke-dasharray="3,3" />
+              <line x1="40" y1="125" x2="360" y2="125" stroke="var(--border-strong)" />
+
+              <text x="32" y="24" text-anchor="end" font-family="var(--font-mono)" font-size="10"
+                fill="var(--text-muted)">240</text>
+              <text x="32" y="59" text-anchor="end" font-family="var(--font-mono)" font-size="10"
+                fill="var(--text-muted)">160</text>
+              <text x="32" y="94" text-anchor="end" font-family="var(--font-mono)" font-size="10"
+                fill="var(--text-muted)">80</text>
+              <text x="32" y="128" text-anchor="end" font-family="var(--font-mono)" font-size="10"
+                fill="var(--text-muted)">0</text>
+
+              <!-- Q2: 61 -->
+              <rect x="75" y="98" width="52" height="27" rx="4" fill="var(--cat-implantacao)" opacity="0.72" />
+              <text x="101" y="92" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="600"
+                fill="var(--text-primary)">61</text>
+              <text x="101" y="143" text-anchor="middle" font-family="var(--font-mono)" font-size="11"
+                fill="var(--text-secondary)">Q2 2026</text>
+
+              <!-- Q3: 118 -->
+              <rect x="174" y="73" width="52" height="52" rx="4" fill="var(--cat-artigos)" opacity="0.86" />
+              <text x="200" y="67" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="600"
+                fill="var(--text-primary)">118</text>
+              <text x="200" y="143" text-anchor="middle" font-family="var(--font-mono)" font-size="11"
+                fill="var(--text-secondary)">Q3 2026</text>
+
+              <!-- Q4: 228 -->
+              <rect x="273" y="25" width="52" height="100" rx="4" fill="var(--cat-evolucao)" />
+              <text x="299" y="19" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700"
+                fill="var(--cat-evolucao)">228</text>
+              <text x="299" y="143" text-anchor="middle" font-family="var(--font-mono)" font-size="11"
+                fill="var(--text-primary)">Q4 2026</text>
+            </svg>
+            <div class="chart-callout">
+              <div class="callout-item">
+                <span class="callout-label">Q4 (~3/dia • 88 empresas)</span>
+                <span class="callout-val">31 dos 4 gigantes*</span>
+              </div>
+              <div class="callout-item">
+                <span class="callout-label">Mediana de parâmetros</span>
+                <span class="callout-val">12B (2025) → 2B (Q4)</span>
+              </div>
+              <div class="callout-item">
+                <span class="callout-label">Anthropic infra (9M)</span>
+                <span class="callout-val">US$ 4,4 bi → US$ 18,8 bi</span>
+              </div>
+            </div>
+            <div class="mono" style="font-size:10px;color:var(--text-muted);">*Anthropic, OpenAI, Google e xAI
+              responderam por 31 dos 228 modelos do Q4.</div>
+          </div>
+
+          <!-- GRÁFICO 2: GOVERNANÇA FINOPS (BAIN & COMPANY) -->
+          <div class="chart-box">
+            <div class="chart-box-title">
+              <span>2. Governança FinOps em IA Agêntica</span>
+              <span class="chart-box-source">Bain &amp; Company (n=150 CFOs)</span>
+            </div>
+            <div class="bain-bars">
+              <div class="bain-row">
+                <span class="bain-label">Custos inesperados com IA agêntica</span>
+                <span class="bain-pct">77%</span>
+                <div class="bain-track">
+                  <div class="bain-fill" style="width:77%"></div>
+                </div>
+              </div>
+              <div class="bain-row">
+                <span class="bain-label">ROI atingido/superado (medem <em>unit economics</em>)</span>
+                <span class="bain-pct">75%</span>
+                <div class="bain-track">
+                  <div class="bain-fill positive" style="width:75%"></div>
+                </div>
+              </div>
+              <div class="bain-row">
+                <span class="bain-label">ROI atingido/superado (não medem <em>unit economics</em>)</span>
+                <span class="bain-pct">45%</span>
+                <div class="bain-track">
+                  <div class="bain-fill muted" style="width:45%"></div>
+                </div>
+              </div>
+              <div class="bain-row">
+                <span class="bain-label">Limites de gasto plenamente definidos</span>
+                <span class="bain-pct">30%</span>
+                <div class="bain-track">
+                  <div class="bain-fill secondary" style="width:30%"></div>
+                </div>
+              </div>
+              <div class="bain-row">
+                <span class="bain-label">Alta preocupação imediata</span>
+                <span class="bain-pct">17%</span>
+                <div class="bain-track">
+                  <div class="bain-fill secondary" style="width:17%"></div>
+                </div>
+              </div>
+              <div class="bain-row">
+                <span class="bain-label">Operam <em>automatic shutoff</em></span>
+                <span class="bain-pct">17%</span>
+                <div class="bain-track">
+                  <div class="bain-fill secondary" style="width:17%"></div>
+                </div>
+              </div>
+              <div class="bain-row">
+                <span class="bain-label">Confiam que enxergam todo o uso (incl. <em>shadow AI</em>)</span>
+                <span class="bain-pct">8%</span>
+                <div class="bain-track">
+                  <div class="bain-fill" style="width:8%; background:var(--cat-inovacao)"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="feature__item">
-          <h3 class="section__title">Carreira .Net</h3>
-          <p>Texto em processo de escrita...</p>
-        </div>
-        <div class="feature__item">
-          <h3 class="section__title">Estudos Go Lang</h3>
-          <p>Texto em processo de escrita...</p>
-          <!-- texto em formato de codigo -->
-          <!-- <span class="code code--inline">config.json</span> file. Never need to redo the setting every single time jotting down a note. -->
-        </div>
-        <div class="feature__item">
-          <h3 class="section__title">Palestra TDC</h3>
-          <p>Texto em processo de escrita...</p>
-        </div>
-        <div class="feature__item">
-          <h3 class="section__title">Palestra on-line</h3>
-          <p>Texto em processo de escrita...</p>
+
+        <!-- TABELA COMPARATIVA DE MODELOS -->
+        <div>
+          <div class="chart-box-title" style="margin-bottom:8px;">
+            <span>3. Tabela Comparativa de Modelos (dados validados desta edição)</span>
+            <span class="chart-box-source">28/12/2026</span>
+          </div>
+          <div class="table-wrap">
+            <table class="models-table">
+              <thead>
+                <tr>
+                  <th>Modelo</th>
+                  <th>Origem</th>
+                  <th>Arquitetura / Escala</th>
+                  <th>Contexto</th>
+                  <th>Preço / Licença</th>
+                  <th>Destaque Técnico</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Claude Opus 5.6</td>
+                  <td>EUA (Anthropic)</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>~1/3 do custo est. vs GPT-6.3 Astra (em High)</td>
+                  <td>Artificial Analysis Index: 59 (Medium), 61 (High), 65 (Max)</td>
+                </tr>
+                <tr>
+                  <td>Claude Sonnet 5.6 <span class="mono"
+                      style="font-size:11px;color:var(--text-muted);font-weight:400;">(claude-sonnet-5-6)</span></td>
+                  <td>EUA (Anthropic)</td>
+                  <td>Adaptive thinking sempre ativo (5 níveis de effort)</td>
+                  <td>—</td>
+                  <td>US$ 2 / US$ 10 por 1M tokens</td>
+                  <td>Artificial Analysis Index: 49 em Medium (vs. 28 do Sonnet 5.5)</td>
+                </tr>
+                <tr>
+                  <td>Gemini Helium</td>
+                  <td>EUA (Google DeepMind)</td>
+                  <td>Unificado (+ variante Helium for cyber)</td>
+                  <td>1M (128K sínc. / 1M async)</td>
+                  <td>US$ 1,50 / US$ 7,50 por 1M tokens</td>
+                  <td>&gt;40% menos tokens saída vs Hydrogen; 70,5% Pass@1 CWE-bench v2 (cyber)</td>
+                </tr>
+                <tr>
+                  <td>Mistral 5 Nano</td>
+                  <td>França/EUA (Mistral + NVIDIA)</td>
+                  <td>95,2B totais / 6,7B ativos (~63 GB compr.)</td>
+                  <td>1M</td>
+                  <td>Mistral 5 Open-Weight License*</td>
+                  <td>Multimodal texto+imagem; cabe em 1 H100/H200</td>
+                </tr>
+                <tr>
+                  <td>Mistral 5 Flash</td>
+                  <td>França/EUA (Mistral + NVIDIA)</td>
+                  <td>422,1B totais / 24,1B ativos</td>
+                  <td>1M</td>
+                  <td>Mistral 5 Open-Weight License*</td>
+                  <td>Multimodal texto+imagem; autoinspeção CAD-QA</td>
+                </tr>
+                <tr>
+                  <td>DeepSeek-V4.1-Flash-1214</td>
+                  <td>China (DeepSeek-AI)</td>
+                  <td>MoE 552B (paper base: CSA2 + KV FP4)</td>
+                  <td>1M (paper base)</td>
+                  <td>MIT (pesos) / API preço preservado</td>
+                  <td>reasoning_effort contínuo (1–100); multi tool calls simultâneas</td>
+                </tr>
+                <tr>
+                  <td>Meta Muse Glimmer 1.5</td>
+                  <td>EUA (Meta AI)</td>
+                  <td>30B (QAD NVFP4 / INT4 + DFlash-2)</td>
+                  <td>—</td>
+                  <td>Apache 2.0</td>
+                  <td>Engine open-source muse-inference (PyTorch/ExecuTorch/Helion)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footnote">
+            <span>*Mistral 5 Ecosystem Open-Weight License restringe provedores MaaS e organizações acima de US$ 1 bi de
+              receita anual sem licença separada.</span>
+            <span>Células com "—" indicam dado não informado na edição de 28/12/2026.</span>
+          </div>
         </div>
       </div>
-      <!-- TODO Java / .net / kotlin etc... -->
-      <div class="keybinding">
-        <ul class="keybinding__detail">
-          <h3 class="keybinding__title">Hard skills</h3>
-          <li>Java <span class="keybinding__label"> Back-end </li>
-          <li>Kotlin <span class="keybinding__label"> Back-end </span></li>
-          <li>.Net <span class="keybinding__label"> Back-end | xamarin </span></li>
-          <li>Go Lang <span class="keybinding__label"> Back-end </span></li>
-        </ul>
-        <ul class="keybinding__detail">
-          <h3 class="keybinding__title">Soft skills</h3>
-          <li><span class="keybinding__label">Analista</span> Arquiteto de soluções</li>
-          <li><span class="keybinding__label">Sênior</span> Analise e desenvolvimento</li>
-          <li><span class="keybinding__label">Sênior</span> Analise e desenho</li>
-          <li><span class="keybinding__label">Pleno</span> Cultura DevOps</li>
-        </ul>
+    </section>
+  </div>
+
+  <!-- BARRA DE CONTROLES INTERATIVOS (STICKY) -->
+  <nav class="controls-bar" aria-label="Controles de busca e filtro">
+    <div class="container">
+      <div class="controls-top">
+        <div class="search-wrap">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="searchInput" class="search-input" type="search"
+            placeholder="Buscar em títulos, resumos, arXiv, tags, specs..." autocomplete="off"
+            aria-label="Buscar conteúdo" />
+          <span id="searchKbd" class="search-kbd">/</span>
+          <button id="searchClear" class="search-clear" type="button" aria-label="Limpar busca">Esc</button>
+        </div>
+
+        <div class="ctrl-group">
+          <select id="regionSelect" class="ctrl-select" aria-label="Filtrar por região">
+            <option value="all">Todas as regiões</option>
+            <option value="EUA">EUA</option>
+            <option value="Europa">Europa</option>
+            <option value="China">China</option>
+            <option value="Global">Global</option>
+          </select>
+
+          <button id="viewToggleBtn" class="ctrl-btn" type="button" title="Alternar layout">
+            <span id="viewToggleLabel">Briefing por Seção</span>
+          </button>
+
+          <button id="savedToggleBtn" class="ctrl-btn" type="button" aria-pressed="false">
+            <span>Salvos</span>
+            <span id="savedCount" class="ctrl-count">0</span>
+          </button>
+
+          <button id="exportMdBtn" class="ctrl-btn" type="button">
+            <span>Exportar .md</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="categoryPills" class="category-pills" role="tablist" aria-label="Filtrar por categoria"></div>
+
+      <div class="results-meta">
+        <span id="resultsCount">Exibindo 18 de 18 itens validados</span>
+        <span id="activeFiltersLabel">Atalhos: / busca • Esc limpa • B salvos</span>
       </div>
     </div>
-    <script src="scribbler.js"></script>
-  </body>
+  </nav>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="briefing-main">
+    <div class="container" id="contentContainer"></div>
+  </main>
+
+  <!-- RODAPÉ EDITORIAL -->
+  <footer class="editorial-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h4>Fontes Validadas</h4>
+          <p>Fontes primárias e oficiais dos EUA, Europa/França, China e escopo Global — zero rumores ou conteúdo não
+            verificado.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Fidelidade Técnica</h4>
+          <p>Tradução fiel para português do Brasil preservando termos técnicos, siglas, benchmarks e nomenclaturas no
+            idioma original.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Janela Diária</h4>
+          <p>Publicação consolidada às 06:00 (últimas 24 horas a partir da edição de 29/12/2026).</p>
+        </div>
+        <!-- <div class="footer-col">
+          <h4>Atalhos de Teclado</h4>
+          <p><span class="mono">/</span> focar busca &bull; <span class="mono">Esc</span> limpar busca ou fechar painel
+            &bull; <span class="mono">B</span> alternar filtro de itens salvos.</p>
+        </div> -->
+      </div>
+    </div>
+  </footer>
+
+  <!-- DRAWER LATERAL DE LEITURA -->
+  <div id="drawerOverlay" class="drawer-overlay" aria-hidden="true"></div>
+  <aside id="drawerPanel" class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"
+    aria-hidden="true">
+    <div class="drawer-header">
+      <span id="drawerCategoryBadge" class="badge-cat mono"></span>
+      <button id="drawerCloseBtn" class="ctrl-btn" type="button" aria-label="Fechar detalhes">Fechar ✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-footer" id="drawerFooter"></div>
+  </aside>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =================================================================
+         DADOS CARREGADOS DE data/latest.json
+         ================================================================= */
+      let CATEGORIES = [];
+      let ITEMS = [];
+
+      /* =================================================================
+         ESTADO & PERSISTÊNCIA SEGURA
+         ================================================================= */
+      const STORAGE_SAVED_KEY = 'onepage_genai_saved_v1';
+      const STORAGE_THEME_KEY = 'onepage_genai_theme_v1';
+
+      function loadSavedIds() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SAVED_KEY);
+          if (!raw) return new Set();
+          const arr = JSON.parse(raw);
+          return Array.isArray(arr) ? new Set(arr) : new Set();
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      function persistSavedIds(set) {
+        try {
+          localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(Array.from(set)));
+        } catch (e) { /* ambiente restrito */ }
+      }
+
+      function loadTheme() {
+        try {
+          return localStorage.getItem(STORAGE_THEME_KEY) === 'light' ? 'light' : 'dark';
+        } catch (e) {
+          return 'dark';
+        }
+      }
+
+      function persistTheme(theme) {
+        try {
+          localStorage.setItem(STORAGE_THEME_KEY, theme);
+        } catch (e) { /* ignore */ }
+      }
+
+      async function loadEdition(path = "./data/latest.json") {
+        const res = await fetch(path, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Falha ao carregar edição: ${res.status}`);
+        const edition = await res.json();
+        if (!edition || !Array.isArray(edition.categories) || !Array.isArray(edition.items)) {
+          throw new Error("Formato inválido do arquivo de edição");
+        }
+        return edition;
+      }
+
+      function safeUrl(value) {
+        try {
+          const url = new URL(String(value), window.location.href);
+          return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+        } catch (e) {
+          return "";
+        }
+      }
+
+      function normalizeEdition(edition) {
+        const categoryColors = {
+          artigos: "var(--cat-artigos)",
+          estudos: "var(--cat-estudos)",
+          "noticias-de-mercado": "var(--cat-mercado)",
+          mercado: "var(--cat-mercado)",
+          evolucao: "var(--cat-evolucao)",
+          implantacao: "var(--cat-implantacao)",
+          "boas-praticas": "var(--cat-boas-praticas)",
+          inovacao: "var(--cat-inovacao)"
+        };
+
+        CATEGORIES = edition.categories
+          .slice()
+          .sort((a, b) => Number(a.order) - Number(b.order))
+          .map(category => ({
+            id: String(category.id),
+            num: String(category.order),
+            label: String(category.label || ""),
+            subtitle: String(category.subtitle || ""),
+            colorVar: categoryColors[category.id] || "var(--accent)"
+          }));
+
+        ITEMS = edition.items.map(item => {
+          const region = String(item.region || "");
+          const primaryUrl = safeUrl(item.url);
+          const secondaryLinks = (Array.isArray(item.secondary_links) ? item.secondary_links : [])
+            .map(link => ({
+              label: String(link.label || "Fonte secundária"),
+              url: safeUrl(link.url)
+            }))
+            .filter(link => link.url);
+          const tags = (Array.isArray(item.tags) ? item.tags : []).map(tag => String(tag));
+
+          return {
+            id: String(item.id || ""),
+            categoria: String(item.category || ""),
+            titulo: String(item.title || ""),
+            data: String(item.date_label || item.date || ""),
+            sortDate: String(item.date || ""),
+            fonte: String(item.source || ""),
+            regiao: region,
+            regioesFiltro: region
+              .split(/[/,|]/)
+              .map(value => value.trim())
+              .filter(Boolean),
+            resumo: String(item.summary || ""),
+            specs: tags,
+            tags,
+            links: [
+              ...(primaryUrl ? [{ label: "Fonte oficial", url: primaryUrl }] : []),
+              ...secondaryLinks
+            ],
+            nota: String(item.note || "")
+          };
+        });
+      }
+
+      const state = {
+        query: '',
+        category: 'all',
+        region: 'all',
+        view: 'sections', // 'sections' | 'grid'
+        onlySaved: false,
+        savedIds: loadSavedIds(),
+        theme: loadTheme()
+      };
+
+      /* =================================================================
+         REFERÊNCIAS DOM
+         ================================================================= */
+      const els = {
+        themeToggleTop: document.getElementById('themeToggleTop'),
+        themeIconTop: document.getElementById('themeIconTop'),
+        themeLabelTop: document.getElementById('themeLabelTop'),
+        radarSection: document.getElementById('radarSection'),
+        radarToggle: document.getElementById('radarToggle'),
+        searchInput: document.getElementById('searchInput'),
+        searchKbd: document.getElementById('searchKbd'),
+        searchClear: document.getElementById('searchClear'),
+        regionSelect: document.getElementById('regionSelect'),
+        viewToggleBtn: document.getElementById('viewToggleBtn'),
+        viewToggleLabel: document.getElementById('viewToggleLabel'),
+        savedToggleBtn: document.getElementById('savedToggleBtn'),
+        savedCount: document.getElementById('savedCount'),
+        exportMdBtn: document.getElementById('exportMdBtn'),
+        categoryPills: document.getElementById('categoryPills'),
+        resultsCount: document.getElementById('resultsCount'),
+        kpiItems: document.getElementById('kpiItems'),
+        kpiCategories: document.getElementById('kpiCategories'),
+        contentContainer: document.getElementById('contentContainer'),
+        drawerOverlay: document.getElementById('drawerOverlay'),
+        drawerPanel: document.getElementById('drawerPanel'),
+        drawerCategoryBadge: document.getElementById('drawerCategoryBadge'),
+        drawerCloseBtn: document.getElementById('drawerCloseBtn'),
+        drawerBody: document.getElementById('drawerBody'),
+        drawerFooter: document.getElementById('drawerFooter'),
+        toast: document.getElementById('toast')
+      };
+
+      /* =================================================================
+         UTILITÁRIOS
+         ================================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function highlight(text, query) {
+        const safe = escapeHtml(text);
+        const q = query.trim();
+        if (!q) return safe;
+        const regex = new RegExp(`(${escapeRegExp(q)})`, 'gi');
+        return safe.replace(regex, '<mark>$1</mark>');
+      }
+
+      function getCategoryMeta(catId) {
+        return CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+      }
+
+      function copyTextFallback(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function applyTheme(theme) {
+        state.theme = theme;
+        document.documentElement.setAttribute('data-theme', theme);
+        els.themeIconTop.textContent = theme === 'dark' ? '☀' : '☾';
+        els.themeLabelTop.textContent = theme === 'dark' ? 'Tema Claro' : 'Tema Escuro';
+        persistTheme(theme);
+      }
+
+      function itemMatchesQuery(item, q) {
+        if (!q) return true;
+        const needle = q.toLowerCase();
+        const haystack = [
+          item.titulo,
+          item.resumo,
+          item.fonte,
+          item.regiao,
+          item.data,
+          item.nota || '',
+          ...(item.specs || []),
+          ...(item.tags || [])
+        ].join(' ').toLowerCase();
+        return haystack.includes(needle);
+      }
+
+      function getFilteredItems() {
+        const q = state.query.trim();
+        return ITEMS.filter(item => {
+          if (state.onlySaved && !state.savedIds.has(item.id)) return false;
+          if (state.category !== 'all' && item.categoria !== state.category) return false;
+          if (state.region !== 'all' && !item.regioesFiltro.includes(state.region)) return false;
+          if (!itemMatchesQuery(item, q)) return false;
+          return true;
+        });
+      }
+
+      /* =================================================================
+         RENDERIZAÇÃO: PÍLULAS DE CATEGORIA
+         ================================================================= */
+      function renderCategoryPills() {
+        const q = state.query.trim();
+        const baseItems = ITEMS.filter(item => {
+          if (state.onlySaved && !state.savedIds.has(item.id)) return false;
+          if (state.region !== 'all' && !item.regioesFiltro.includes(state.region)) return false;
+          if (!itemMatchesQuery(item, q)) return false;
+          return true;
+        });
+
+        const allActive = state.category === 'all' ? 'active' : '';
+        let html = `<button type="button" class="cat-pill ${allActive}" data-cat="all" style="--pill-color: var(--text-primary);">
+          <span>Todas</span><span class="pill-count">(${baseItems.length})</span>
+        </button>`;
+
+        CATEGORIES.forEach(cat => {
+          const count = baseItems.filter(i => i.categoria === cat.id).length;
+          const isActive = state.category === cat.id ? 'active' : '';
+          html += `<button type="button" class="cat-pill ${isActive}" data-cat="${cat.id}" style="--pill-color: ${cat.colorVar};">
+            <span class="pill-dot"></span>
+            <span>${cat.num}. ${escapeHtml(cat.label)}</span>
+            <span class="pill-count">(${count})</span>
+          </button>`;
+        });
+
+        els.categoryPills.innerHTML = html;
+      }
+
+      /* =================================================================
+         RENDERIZAÇÃO: CARD INDIVIDUAL
+         ================================================================= */
+      function renderCardHtml(item) {
+        const cat = getCategoryMeta(item.categoria);
+        const isSaved = state.savedIds.has(item.id);
+        const q = state.query;
+        const primaryLink = item.links[0];
+
+        const specsHtml = item.specs
+          .map(s => `<span class="spec-chip">${highlight(s, q)}</span>`)
+          .join('');
+
+        const noteHtml = item.nota
+          ? `<div class="card-note">Nota: ${highlight(item.nota, q)}</div>`
+          : '';
+
+        return `
+          <article class="item-card" style="--accent: ${cat.colorVar};" data-id="${item.id}">
+            <div class="card-meta">
+              <span class="badge-cat">${cat.num}. ${escapeHtml(cat.label)}</span>
+              <span class="badge-region">${highlight(item.regiao, q)}</span>
+              <span>${highlight(item.data, q)}</span>
+              <span>&bull;</span>
+              <span>${highlight(item.fonte, q)}</span>
+            </div>
+
+            <button type="button" class="card-title-btn" data-action="detail" data-id="${item.id}">
+              ${highlight(item.titulo, q)}
+            </button>
+
+            <p class="card-summary">${highlight(item.resumo, q)}</p>
+            ${noteHtml}
+
+            <div class="specs-list">${specsHtml}</div>
+
+            <div class="card-footer">
+              <div class="card-actions">
+                <button type="button" class="action-btn ${isSaved ? 'saved' : ''}" data-action="save" data-id="${item.id}" aria-pressed="${isSaved}">
+                  ${isSaved ? '★ Salvo' : '☆ Salvar'}
+                </button>
+                <button type="button" class="action-btn" data-action="copy" data-id="${item.id}">
+                  Copiar
+                </button>
+                <button type="button" class="action-btn primary" data-action="detail" data-id="${item.id}">
+                  Ler detalhe
+                </button>
+              </div>
+              <a class="source-link" href="${escapeHtml(primaryLink.url)}" target="_blank" rel="noopener noreferrer">
+                Fonte oficial ↗
+              </a>
+            </div>
+          </article>
+        `;
+      }
+
+      /* =================================================================
+         RENDERIZAÇÃO PRINCIPAL
+         ================================================================= */
+      function render() {
+        const filtered = getFilteredItems();
+        const uniqueCats = new Set(filtered.map(i => i.categoria)).size;
+
+        els.savedCount.textContent = state.savedIds.size;
+        els.savedToggleBtn.classList.toggle('active', state.onlySaved);
+        els.savedToggleBtn.setAttribute('aria-pressed', String(state.onlySaved));
+        els.viewToggleLabel.textContent = state.view === 'sections' ? 'Briefing por Seção' : 'Grade Compacta';
+
+        els.resultsCount.textContent = `Exibindo ${filtered.length} de ${ITEMS.length} itens validados`;
+        els.kpiItems.textContent = filtered.length === 1 ? '1 item validado' : `${filtered.length} itens validados`;
+        els.kpiCategories.textContent = uniqueCats === 1 ? '1 categoria' : `${uniqueCats} categorias`;
+
+        const hasQuery = state.query.trim().length > 0;
+        els.searchClear.classList.toggle('visible', hasQuery);
+        els.searchKbd.style.display = hasQuery ? 'none' : 'inline-block';
+
+        renderCategoryPills();
+
+        if (filtered.length === 0) {
+          els.contentContainer.innerHTML = `
+            <div class="empty-state">
+              <h3>Nenhum item encontrado para os filtros atuais</h3>
+              <p>Tente remover termos da busca, alterar a região ou desativar o filtro de itens salvos.</p>
+              <button type="button" class="ctrl-btn active" id="resetFiltersBtn">Limpar filtros</button>
+            </div>
+          `;
+          const resetBtn = document.getElementById('resetFiltersBtn');
+          if (resetBtn) resetBtn.addEventListener('click', resetFilters);
+          return;
+        }
+
+        if (state.view === 'grid') {
+          els.contentContainer.innerHTML = `<div class="cards-grid compact">${filtered.map(renderCardHtml).join('')}</div>`;
+          return;
+        }
+
+        // Visualização agrupada por Seção
+        let html = '';
+        CATEGORIES.forEach(cat => {
+          const sectionItems = filtered.filter(i => i.categoria === cat.id);
+          if (sectionItems.length === 0) return;
+          html += `
+            <section class="section-block" id="sec-${cat.id}">
+              <div class="section-header">
+                <div class="section-title-group">
+                  <span class="section-num" style="color: ${cat.colorVar};">0${cat.num}</span>
+                  <h2>${escapeHtml(cat.label)}</h2>
+                  <span class="section-sub">(${escapeHtml(cat.subtitle)})</span>
+                </div>
+                <span class="section-sub">${sectionItems.length} ${sectionItems.length === 1 ? 'item' : 'itens'}</span>
+              </div>
+              <div class="cards-grid">
+                ${sectionItems.map(renderCardHtml).join('')}
+              </div>
+            </section>
+          `;
+        });
+        els.contentContainer.innerHTML = html;
+      }
+
+      function resetFilters() {
+        state.query = '';
+        state.category = 'all';
+        state.region = 'all';
+        state.onlySaved = false;
+        els.searchInput.value = '';
+        els.regionSelect.value = 'all';
+        render();
+      }
+
+      /* =================================================================
+         DRAWER DE DETALHE
+         ================================================================= */
+      let activeDrawerId = null;
+
+      function openDrawer(id) {
+        const item = ITEMS.find(i => i.id === id);
+        if (!item) return;
+        activeDrawerId = id;
+        const cat = getCategoryMeta(item.categoria);
+        const isSaved = state.savedIds.has(item.id);
+
+        els.drawerCategoryBadge.textContent = `${cat.num}. ${cat.label}`;
+        els.drawerCategoryBadge.style.color = cat.colorVar;
+
+        els.drawerBody.innerHTML = `
+          <h3 class="drawer-title" id="drawerTitle">${escapeHtml(item.titulo)}</h3>
+          <div class="drawer-kv">
+            <div class="kv-item">
+              <span class="kv-label">Fonte oficial</span>
+              <span class="kv-value">${escapeHtml(item.fonte)}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Data</span>
+              <span class="kv-value mono">${escapeHtml(item.data)}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Região</span>
+              <span class="kv-value">${escapeHtml(item.regiao)}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Categoria</span>
+              <span class="kv-value">${cat.num}. ${escapeHtml(cat.label)}</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="kv-label" style="margin-bottom:6px;">Resumo validado</div>
+            <p class="drawer-text">${escapeHtml(item.resumo)}</p>
+          </div>
+
+          ${item.nota ? `<div class="card-note">Nota: ${escapeHtml(item.nota)}</div>` : ''}
+
+          <div>
+            <div class="kv-label" style="margin-bottom:6px;">Métricas &amp; specs extraídas</div>
+            <div class="specs-list">
+              ${item.specs.map(s => `<span class="spec-chip">${escapeHtml(s)}</span>`).join('')}
+            </div>
+          </div>
+
+          <div>
+            <div class="kv-label" style="margin-bottom:6px;">Tags</div>
+            <div class="specs-list">
+              ${item.tags.map(t => `<span class="spec-chip" style="color:var(--text-secondary);">#${escapeHtml(t)}</span>`).join('')}
+            </div>
+          </div>
+
+          <div>
+            <div class="kv-label" style="margin-bottom:6px;">Links oficiais diretos</div>
+            <div class="drawer-links">
+              ${item.links.map(l => `
+                <a class="drawer-link-card" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">
+                  <span>${escapeHtml(l.label)}</span>
+                  <span>↗</span>
+                </a>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        els.drawerFooter.innerHTML = `
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="ctrl-btn ${isSaved ? 'active' : ''}" id="drawerSaveBtn">
+              ${isSaved ? '★ Salvo' : '☆ Salvar'}
+            </button>
+            <button type="button" class="ctrl-btn" id="drawerCopyBtn">Copiar resumo + link</button>
+          </div>
+          <a class="ctrl-btn active" href="${escapeHtml(item.links[0].url)}" target="_blank" rel="noopener noreferrer">
+            Abrir fonte ↗
+          </a>
+        `;
+
+        document.getElementById('drawerSaveBtn').addEventListener('click', () => {
+          toggleSave(item.id);
+          openDrawer(item.id);
+        });
+        document.getElementById('drawerCopyBtn').addEventListener('click', () => copyItem(item));
+
+        els.drawerOverlay.classList.add('open');
+        els.drawerPanel.classList.add('open');
+        els.drawerOverlay.setAttribute('aria-hidden', 'false');
+        els.drawerPanel.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeDrawer() {
+        activeDrawerId = null;
+        els.drawerOverlay.classList.remove('open');
+        els.drawerPanel.classList.remove('open');
+        els.drawerOverlay.setAttribute('aria-hidden', 'true');
+        els.drawerPanel.setAttribute('aria-hidden', 'true');
+      }
+
+      /* =================================================================
+         AÇÕES: SALVAR, COPIAR, EXPORTAR .MD
+         ================================================================= */
+      function toggleSave(id) {
+        if (state.savedIds.has(id)) {
+          state.savedIds.delete(id);
+          showToast('Removido dos salvos');
+        } else {
+          state.savedIds.add(id);
+          showToast('Adicionado aos salvos');
+        }
+        persistSavedIds(state.savedIds);
+        render();
+      }
+
+      function copyItem(item, btnEl) {
+        const linksText = item.links.map(l => `${l.label}: ${l.url}`).join('\n');
+        const payload = `${item.titulo}\n${item.fonte} (${item.data} • ${item.regiao})\n\n${item.resumo}\n\n${linksText}`;
+        if (copyTextFallback(payload)) {
+          showToast('Copiado para a área de transferência');
+          if (btnEl) {
+            const orig = btnEl.textContent;
+            btnEl.textContent = 'Copiado';
+            setTimeout(() => { btnEl.textContent = orig; }, 1400);
+          }
+        } else {
+          showToast('Não foi possível copiar');
+        }
+      }
+
+      function exportMarkdown() {
+        const list = getFilteredItems();
+        if (list.length === 0) {
+          showToast('Nenhum item para exportar');
+          return;
+        }
+        const lines = [
+          '# One-Page GenAI — Briefing de Arquitetura',
+          '',
+          '> Edição Inaugural • 28/12/2026 | Curadoria diária das 06:00 (EUA, Europa & China)',
+          `> Itens exportados: ${list.length}`,
+          ''
+        ];
+
+        CATEGORIES.forEach(cat => {
+          const items = list.filter(i => i.categoria === cat.id);
+          if (items.length === 0) return;
+          lines.push(`## ${cat.num}. ${cat.label} (${cat.subtitle})`);
+          lines.push('');
+          items.forEach(item => {
+            const linksMd = item.links.map(l => `[${l.label}](${l.url})`).join(' · ');
+            lines.push(`- **${item.titulo}** *(${item.data} — ${item.regiao}, ${item.fonte})*`);
+            lines.push(`  ${item.resumo} — ${linksMd}`);
+            if (item.nota) lines.push(`  > Nota: ${item.nota}`);
+            lines.push('');
+          });
+        });
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'briefing-genai-2026-12-28.md';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exportado: briefing-genai-2026-12-28.md');
+      }
+
+      /* =================================================================
+         EVENT LISTENERS
+         ================================================================= */
+      els.themeToggleTop.addEventListener('click', () => {
+        applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      });
+
+      els.radarToggle.addEventListener('click', () => {
+        const isOpen = els.radarSection.getAttribute('data-open') === 'true';
+        els.radarSection.setAttribute('data-open', String(!isOpen));
+        els.radarToggle.setAttribute('aria-expanded', String(!isOpen));
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.query = e.target.value;
+        render();
+      });
+
+      els.searchClear.addEventListener('click', () => {
+        state.query = '';
+        els.searchInput.value = '';
+        els.searchInput.focus();
+        render();
+      });
+
+      els.regionSelect.addEventListener('change', (e) => {
+        state.region = e.target.value;
+        render();
+      });
+
+      els.viewToggleBtn.addEventListener('click', () => {
+        state.view = state.view === 'sections' ? 'grid' : 'sections';
+        render();
+      });
+
+      els.savedToggleBtn.addEventListener('click', () => {
+        state.onlySaved = !state.onlySaved;
+        render();
+      });
+
+      els.exportMdBtn.addEventListener('click', exportMarkdown);
+
+      els.categoryPills.addEventListener('click', (e) => {
+        const pill = e.target.closest('.cat-pill');
+        if (!pill) return;
+        state.category = pill.getAttribute('data-cat');
+        render();
+      });
+
+      els.contentContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        const item = ITEMS.find(i => i.id === id);
+        if (!item) return;
+
+        if (action === 'save') toggleSave(id);
+        if (action === 'copy') copyItem(item, btn);
+        if (action === 'detail') openDrawer(id);
+      });
+
+      els.drawerCloseBtn.addEventListener('click', closeDrawer);
+      els.drawerOverlay.addEventListener('click', closeDrawer);
+
+      // Atalhos de teclado: / busca, Esc limpa/fecha, B alterna salvos
+      document.addEventListener('keydown', (e) => {
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+        if (e.key === 'Escape') {
+          if (activeDrawerId) {
+            closeDrawer();
+          } else if (state.query) {
+            state.query = '';
+            els.searchInput.value = '';
+            render();
+          }
+          return;
+        }
+
+        if (e.key === '/' && !isTyping) {
+          e.preventDefault();
+          els.searchInput.focus();
+          return;
+        }
+
+        if ((e.key === 'b' || e.key === 'B') && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          state.onlySaved = !state.onlySaved;
+          render();
+          showToast(state.onlySaved ? 'Filtro: apenas salvos' : 'Filtro: todos os itens');
+        }
+      });
+
+      /* =================================================================
+         INICIALIZAÇÃO
+         ================================================================= */
+      applyTheme(state.theme);
+      // Em telas menores (<768px), inicia o Radar recolhido para priorizar leitura imediata
+      if (window.innerWidth < 768) {
+        els.radarSection.setAttribute('data-open', 'false');
+        els.radarToggle.setAttribute('aria-expanded', 'false');
+      }
+
+      loadEdition("./data/latest.json")
+        .then(edition => {
+          normalizeEdition(edition);
+          render();
+        })
+        .catch(error => {
+          console.error(error);
+          els.contentContainer.innerHTML = `
+            <div class="empty-state">
+              <h3>Não foi possível carregar a edição</h3>
+              <p>Verifique se o arquivo data/latest.json está disponível e possui um formato válido.</p>
+            </div>
+          `;
+          els.resultsCount.textContent = "Edição indisponível";
+        });
+    })();
+  </script>
+</body>
+
 </html>
