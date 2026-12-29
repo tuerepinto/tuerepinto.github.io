@@ -867,7 +867,7 @@ def check_sources() -> int:
     sources = load_sources()
     ok_count = 0
     with httpx.Client(
-        timeout=15.0,
+        timeout=150.0,
         follow_redirects=True,
         headers={"User-Agent": USER_AGENT},
     ) as client:
@@ -907,7 +907,7 @@ def fetch_recent_entries(lookback_hours: int) -> list[RawEntry]:
             pass
 
     with httpx.Client(
-        timeout=20.0,
+        timeout=150.0,
         follow_redirects=True,
         headers={"User-Agent": USER_AGENT},
     ) as client:
@@ -1080,7 +1080,7 @@ def call_llm_curate(
                     client = OpenAI(
                         api_key=provider.api_key,
                         base_url=provider.base_url,
-                        timeout=90.0,
+                        timeout=240.0,
                         max_retries=1,
                     )
                     clients[provider.name] = client
