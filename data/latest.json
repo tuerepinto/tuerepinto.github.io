@@ -5,9 +5,17 @@
     "audience": "Arquiteto de Sistemas especialista em IA",
     "language": "pt-BR",
     "coverage": [
+      "Brasil",
+      "EUA",
+      "Europa",
+      "China",
+      "Global"
+    ],
+    "active_regions": [
       "EUA"
     ],
-    "note": "Curadoria automática com itens publicados nas últimas 24h e validados contra a allowlist de fontes oficiais. Categorias sem novidades validadas permanecem vazias.",
+    "brazil_count": 0,
+    "note": "Curadoria automática com itens publicados nas últimas 72h e validados contra a allowlist de fontes oficiais (Brasil, EUA, Europa, China e Global). Destaques do Brasil nesta edição: 0.",
     "total_items": 3
   },
   "categories": [
@@ -199,54 +207,66 @@
       "date": "2026-12-28",
       "date_label": "28/12/2026",
       "region": "EUA",
+      "regions": [
+        "EUA"
+      ],
+      "is_brazil": false,
       "source": "AWS Machine Learning Blog",
-      "summary": "O Amazon Bedrock Managed Agents for OpenAI (BMA) executa o loop de agentes Codex da OpenAI como uma capacidade gerenciada no Amazon Bedrock. Do ponto de vista arquitetural, a solução permite rodar agentes stateful e de longa duração mantendo a inferência e o estado de sessão no Bedrock, enquanto a execução de ferramentas ocorre na infraestrutura de computação controlada pelo cliente. Essa separação reduz a sobrecarga operacional de orquestração sem abrir mão do controle de segurança sobre as ferramentas.",
+      "summary": "O Amazon Bedrock Managed Agents for OpenAI (BMA) executa o loop de agente do Codex da OpenAI como uma capacidade gerenciada no Amazon Bedrock. Na arquitetura da solução, a inferência e o estado da sessão permanecem gerenciados no Amazon Bedrock para suportar agentes stateful e de longa duração, enquanto o Tool Calling e a execução de ferramentas ocorrem em infraestrutura computacional controlada pelo cliente. Esse modelo separa o plano de raciocínio gerenciado da execução local ou isolada de ferramentas, facilitando governança operacional e segurança na integração de agentes.",
       "url": "https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview",
       "secondary_links": [],
       "tags": [
         "Amazon Bedrock",
-        "OpenAI",
-        "Codex",
         "Managed Agents",
-        "Arquitetura de Agentes"
+        "OpenAI Codex",
+        "Agentes",
+        "Preview"
       ]
     },
     {
       "id": "imp-01",
       "category": "implantacao",
-      "title": "Como a WEX construiu um Gateway MCP compartilhado e com reconhecimento de identidade para pessoas e agentes com o Amazon Bedrock AgentCore",
+      "title": "Como a WEX construiu um MCP Gateway compartilhado e com reconhecimento de identidade para pessoas e agentes com o Amazon Bedrock AgentCore",
       "date": "2026-12-28",
       "date_label": "28/12/2026",
       "region": "EUA",
+      "regions": [
+        "EUA"
+      ],
+      "is_brazil": false,
       "source": "AWS Machine Learning Blog",
-      "summary": "A WEX e a AWS Professional Services implementaram um gateway compartilhado de Model Context Protocol (MCP) com reconhecimento de identidade no Amazon Bedrock AgentCore. A arquitetura centraliza o acesso governado e autenticado via Okta para quase 6.500 usuários e agentes de IA a sistemas corporativos como Jira, GitHub e Splunk. Esse modelo reforça a segurança e a auditabilidade ao atribuir cada ação executada a uma identidade nominal.",
+      "summary": "A WEX e a AWS Professional Services implementaram um gateway compartilhado de Model Context Protocol (MCP) com reconhecimento de identidade sobre o Amazon Bedrock AgentCore. Do ponto de vista arquitetural e de segurança, a solução oferece acesso governado e autenticado via Okta para quase 6.500 pessoas e um número crescente de agentes de IA a sistemas corporativos como Jira, GitHub e Splunk. Cada ação executada permanece atribuível a uma identidade nominal, reforçando a rastreabilidade operacional e o controle de acesso em ambiente corporativo.",
       "url": "https://aws.amazon.com/blogs/machine-learning/how-wex-built-a-shared-identity-aware-mcp-gateway-for-people-and-agents-with-amazon-bedrock-agentcore",
       "secondary_links": [],
       "tags": [
         "MCP",
         "Amazon Bedrock AgentCore",
+        "Identity",
         "Okta",
-        "Segurança",
         "Governança"
       ]
     },
     {
       "id": "bp-01",
       "category": "boas-praticas",
-      "title": "Projetando para modelos em rápida mudança: Gerenciando o fim de vida útil de foundation models no Amazon Bedrock",
+      "title": "Projetando para modelos em rápida evolução: gerenciando o fim de vida de foundation models no Amazon Bedrock",
       "date": "2026-12-28",
       "date_label": "28/12/2026",
       "region": "EUA",
+      "regions": [
+        "EUA"
+      ],
+      "is_brazil": false,
       "source": "AWS Machine Learning Blog",
-      "summary": "Foundation models no Amazon Bedrock seguem um ciclo de vida formal de Active, Legacy e End-of-Life, exigindo preparo arquitetural para evitar migrações reativas de última hora. O guia apresenta práticas em tempo de projeto para mitigar riscos operacionais: inventário de modelos por região, externalização do model ID como configuração, harness contínuo de evals e um fallback pré-qualificado. A padronização reduz custos de retrabalho e garante continuidade diante da descontinuação acelerada de modelos.",
+      "summary": "Foundation models no Amazon Bedrock seguem um ciclo de vida publicado com fases Active, Legacy e End-of-Life, exigindo planejamento para evitar migrações emergenciais quando um aviso de Legacy é emitido. O artigo detalha como estruturar a prontidão para o ciclo de vida de modelos ainda na fase de design arquitetural. As recomendações incluem manter um inventário de modelos por Região, tratar o ID do modelo como configuração, operar uma suíte contínua de evals (evaluation harness) e validar previamente um modelo de fallback.",
       "url": "https://aws.amazon.com/blogs/machine-learning/design-for-fast-changing-models-managing-foundation-model-end-of-life-on-amazon-bedrock",
       "secondary_links": [],
       "tags": [
         "Amazon Bedrock",
         "Foundation Models",
         "Evals",
-        "Ciclo de Vida",
-        "Resiliência"
+        "Arquitetura",
+        "Lifecycle"
       ]
     }
   ]
