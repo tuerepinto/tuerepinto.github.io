@@ -43,18 +43,20 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
-          LLM_MODEL: ${{ vars.LLM_MODEL || 'gpt-4o-mini' }}
-        run: uv run scripts/build_briefing.py
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4o-mini' }}
+        run: uv run scripts/build_briefing.py --write-empty
 
       - name: Commit e push idempotentes
         run: |
           EDITION_DATE=$(TZ=America/Sao_Paulo date +%F)
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
           git add data/
           if git diff --staged --quiet; then
             echo "Sem novidades validadas nas últimas 24h."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(briefing): edicao ${EDITION_DATE}"
           git push

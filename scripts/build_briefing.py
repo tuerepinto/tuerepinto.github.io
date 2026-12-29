@@ -863,13 +863,21 @@ def fetch_recent_entries(lookback_hours: int) -> list[RawEntry]:
 
 def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
     api_key = os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY")
-    base_url = os.getenv("LLM_BASE_URL") or None
-    model = os.getenv("LLM_MODEL")
+    base_url = (
+        os.getenv("OPENAI_BASE_URL")
+        or os.getenv("LLM_BASE_URL")
+        or os.getenv("OPENAI_API_BASE")
+        or None
+    )
+    model = os.getenv("OPENAI_MODEL") or os.getenv("LLM_MODEL")
 
     if not api_key:
         raise RuntimeError("Defina LLM_API_KEY (ou OPENAI_API_KEY) no ambiente.")
     if not model:
-        raise RuntimeError("Defina LLM_MODEL no ambiente (ex.: gemini-4-hydrogen).")
+        raise RuntimeError(
+            "Defina OPENAI_MODEL (ou LLM_MODEL) no ambiente "
+            "(ex.: gpt-4o-mini)."
+        )
 
     client = OpenAI(api_key=api_key, base_url=base_url)
 
