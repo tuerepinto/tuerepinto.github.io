@@ -1,7 +1,7 @@
 {
   "meta": {
-    "edition_date": "2026-12-28",
-    "edition_label": "Edição Diária — 28/12/2026",
+    "edition_date": "2026-12-27",
+    "edition_label": "Edição Diária — 27/12/2026",
     "audience": "Arquiteto de Sistemas especialista em IA",
     "language": "pt-BR",
     "coverage": [
@@ -57,7 +57,7 @@
   "radar": {
     "title": "Radar de Sinais — Dez/2026",
     "releases_by_quarter": {
-      "source": "SemiAnalysis (via TradingView / Stocktwits, 28/12/2026)",
+      "source": "SemiAnalysis (via TradingView / Stocktwits, 27/12/2026)",
       "series": [
         {
           "quarter": "Q2 2026",
