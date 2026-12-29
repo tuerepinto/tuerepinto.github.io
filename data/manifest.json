@@ -1,10 +1,10 @@
 {
-  "latest": "2026-12-28",
+  "latest": "2026-12-27",
   "editions": [
     {
-      "date": "2026-12-28",
-      "label": "Edição Diária — 28/12/2026",
-      "path": "./data/archive/2026-12-28.json",
+      "date": "2026-12-27",
+      "label": "Edição Diária — 27/12/2026",
+      "path": "./data/archive/2026-12-27.json",
       "item_count": 3,
       "is_inaugural": false
     }
