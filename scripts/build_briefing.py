@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import sys
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -16,8 +17,8 @@ from zoneinfo import ZoneInfo
 import feedparser
 import httpx
 from bs4 import BeautifulSoup
-from openai import OpenAI
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from openai import AuthenticationError, OpenAI, OpenAIError
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 # ---------------------------------------------------------------------------
 # Caminhos e constantes da estrutura do repositório
@@ -33,6 +34,11 @@ SOURCES_CONFIG_PATH = ROOT / "config" / "sources.json"
 
 SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
 USER_AGENT = "GenAI-Briefing-Bot/1.0 (+https://github.com)"
+
+OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
+OPENAI_BACKUP_DEFAULT_MODEL = "gpt-4o-mini"
+DEFAULT_LLM_BATCH_SIZE = 10
+MAX_CANDIDATES = 60
 
 CategoryId = Literal[
     "artigos-estudos",
@@ -269,6 +275,96 @@ REGION_SPLIT_RE = re.compile(r"\s*(?:/|,|;|\+|\||&|\be\b|\band\b)\s*", re.IGNORE
 
 
 # ---------------------------------------------------------------------------
+# Helpers de ambiente e provedores LLM (primário + backup OpenAI)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class LLMProvider:
+    name: str
+    api_key: str
+    model: str
+    base_url: str | None = None
+
+
+def _clean_env(name: str) -> str:
+    return (os.getenv(name) or "").strip().strip("\"'")
+
+
+def _get_positive_int_env(name: str, default: int) -> int:
+    raw = _clean_env(name)
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+        if value > 0:
+            return value
+    except ValueError:
+        pass
+    print(f"[aviso] Variável {name}={raw!r} inválida; usando padrão {default}.", file=sys.stderr)
+    return default
+
+
+def _provider_fingerprint(provider: LLMProvider) -> tuple[str, str, str]:
+    endpoint = (provider.base_url or OPENAI_DEFAULT_BASE_URL).rstrip("/").lower()
+    return (provider.api_key, endpoint, provider.model)
+
+
+def _is_likely_openai_key(api_key: str) -> bool:
+    return api_key.startswith("sk-") and not api_key.startswith(("sk-or-", "sk-ant-"))
+
+
+def _build_llm_providers() -> list[LLMProvider]:
+    providers: list[LLMProvider] = []
+    seen: set[tuple[str, str, str]] = set()
+
+    # 1) Provedor primário (estritamente isolado em LLM_*)
+    llm_key = _clean_env("LLM_API_KEY")
+    llm_base_url = _clean_env("LLM_BASE_URL") or None
+    llm_model = _clean_env("LLM_MODEL") or None
+
+    if llm_key:
+        if not llm_model:
+            print(
+                "[aviso] LLM_API_KEY definida, mas LLM_MODEL está vazio — pulando primário.",
+                file=sys.stderr,
+            )
+        elif not llm_base_url and not _is_likely_openai_key(llm_key):
+            print(
+                "[aviso] LLM_API_KEY não parece ser da OpenAI e LLM_BASE_URL está vazio — "
+                "pulando primário para não enviar a chave errada a api.openai.com.",
+                file=sys.stderr,
+            )
+        else:
+            primary = LLMProvider(
+                name="primary",
+                api_key=llm_key,
+                model=llm_model,
+                base_url=llm_base_url,
+            )
+            providers.append(primary)
+            seen.add(_provider_fingerprint(primary))
+
+    # 2) Backup OpenAI (estritamente isolado em OPENAI_*)
+    openai_key = _clean_env("OPENAI_API_KEY")
+    openai_base_url = _clean_env("OPENAI_BASE_URL") or _clean_env("OPENAI_API_BASE") or None
+    openai_model = _clean_env("OPENAI_MODEL") or OPENAI_BACKUP_DEFAULT_MODEL
+
+    if openai_key:
+        backup = LLMProvider(
+            name="openai-backup",
+            api_key=openai_key,
+            model=openai_model,
+            base_url=openai_base_url,
+        )
+        if _provider_fingerprint(backup) not in seen:
+            providers.append(backup)
+            seen.add(_provider_fingerprint(backup))
+
+    return providers
+
+
+# ---------------------------------------------------------------------------
 # Normalização de regiões (suporta simples e compostas + destaque Brasil)
 # ---------------------------------------------------------------------------
 
@@ -412,7 +508,14 @@ class Manifest(BaseModel):
 
 
 # Contrato esperado na resposta estruturada do LLM
+class LLMDroppedItem(BaseModel):
+    id: str = ""
+    url: str = ""
+    reason: str = ""
+
+
 class LLMBriefingItem(BaseModel):
+    id: str | None = None
     category: CategoryId
     title: str
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
@@ -422,11 +525,19 @@ class LLMBriefingItem(BaseModel):
     summary: str
     url: str
     secondary_links: list[SecondaryLink] = Field(default_factory=list)
-    tags: list[str] = Field(default_factory=list, max_length=6)
+    tags: list[str] = Field(default_factory=list)
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def normalize_tags(cls, value: Any) -> list[str]:
+        if not isinstance(value, list):
+            return []
+        return [str(tag).strip() for tag in value if str(tag).strip()][:6]
 
 
 class LLMSelection(BaseModel):
     items: list[LLMBriefingItem] = Field(default_factory=list)
+    dropped: list[LLMDroppedItem] = Field(default_factory=list)
 
 
 # Estrutura interna de item coletado
@@ -861,25 +972,21 @@ def fetch_recent_entries(lookback_hours: int) -> list[RawEntry]:
     return entries
 
 
-def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
-    api_key = os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY")
-    base_url = (
-        os.getenv("OPENAI_BASE_URL")
-        or os.getenv("LLM_BASE_URL")
-        or os.getenv("OPENAI_API_BASE")
-        or None
-    )
-    model = os.getenv("OPENAI_MODEL") or os.getenv("LLM_MODEL")
-
-    if not api_key:
-        raise RuntimeError("Defina LLM_API_KEY (ou OPENAI_API_KEY) no ambiente.")
-    if not model:
+def call_llm_curate(
+    entries: list[RawEntry],
+    edition_date: str,
+    lookback_hours: int = 24,
+) -> LLMSelection:
+    providers = _build_llm_providers()
+    if not providers:
         raise RuntimeError(
-            "Defina OPENAI_MODEL (ou LLM_MODEL) no ambiente "
-            "(ex.: gpt-4o-mini)."
+            "Nenhum provedor LLM válido configurado. "
+            "Defina (LLM_API_KEY + LLM_BASE_URL + LLM_MODEL) ou OPENAI_API_KEY."
         )
 
-    client = OpenAI(api_key=api_key, base_url=base_url)
+    candidates = entries[:MAX_CANDIDATES]
+    if not candidates:
+        return LLMSelection(items=[], dropped=[])
 
     system_prompt = (
         "Você é editor técnico de um one-page diário sobre GenAI, LLMs e arquitetura de "
@@ -917,6 +1024,7 @@ def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
 
     candidate_payload = [
         {
+            "id": f"cand-{idx:02d}",
             "source": e.source_name,
             "region": e.region,
             "title": e.title,
@@ -925,27 +1033,117 @@ def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
             "published_label": e.published_at.astimezone(SAO_PAULO_TZ).strftime("%d/%m/%Y"),
             "summary": e.summary,
         }
-        for e in entries[:60]
+        for idx, e in enumerate(candidates, start=1)
     ]
 
-    user_prompt = (
-        f"Data da edição: {edition_date}\n"
-        "Itens coletados das últimas 24h (allowlist oficial):\n"
-        + json.dumps(candidate_payload, ensure_ascii=False, indent=2)
-    )
+    batch_size = _get_positive_int_env("LLM_BATCH_SIZE", DEFAULT_LLM_BATCH_SIZE)
+    batches = [
+        candidate_payload[i : i + batch_size]
+        for i in range(0, len(candidate_payload), batch_size)
+    ]
+    total_batches = len(batches)
 
-    response = client.chat.completions.create(
-        model=model,
-        temperature=0.1,
-        response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-    )
+    clients: dict[str, OpenAI] = {}
+    disabled_providers: set[str] = set()
+    all_items: list[LLMBriefingItem] = []
+    all_dropped: list[LLMDroppedItem] = []
 
-    raw_content = strip_json_fences(response.choices[0].message.content or "{}")
-    return LLMSelection.model_validate_json(raw_content)
+    for batch_idx, batch_payload in enumerate(batches, start=1):
+        user_prompt = (
+            f"Data da edição: {edition_date}\n"
+            f"Janela de coleta: últimas {lookback_hours}h\n"
+            f"A entrada contém {len(batch_payload)} itens (lote {batch_idx}/{total_batches}). "
+            f"Processe TODOS os {len(batch_payload)} itens: cada item deve sair em `items` OU em `dropped`.\n"
+            "Itens coletados (allowlist oficial):\n"
+            + json.dumps(batch_payload, ensure_ascii=False, indent=2)
+        )
+
+        active_providers = [p for p in providers if p.name not in disabled_providers]
+        if not active_providers:
+            raise RuntimeError(
+                "Todos os provedores LLM foram desabilitados após falhas de autenticação."
+            )
+
+        batch_result: LLMSelection | None = None
+        last_error: Exception | None = None
+
+        for provider in active_providers:
+            endpoint = provider.base_url or OPENAI_DEFAULT_BASE_URL
+            print(
+                f"[info] Lote {batch_idx}/{total_batches} ({len(batch_payload)} itens) | "
+                f"LLM='{provider.name}' | endpoint={endpoint} | model={provider.model}"
+            )
+
+            try:
+                client = clients.get(provider.name)
+                if client is None:
+                    client = OpenAI(
+                        api_key=provider.api_key,
+                        base_url=provider.base_url,
+                        timeout=90.0,
+                        max_retries=1,
+                    )
+                    clients[provider.name] = client
+
+                response = client.chat.completions.create(
+                    model=provider.model,
+                    temperature=0.1,
+                    response_format={"type": "json_object"},
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                )
+
+                choice = response.choices[0]
+                finish_reason = getattr(choice, "finish_reason", None)
+                if finish_reason == "length":
+                    raise ValueError(
+                        f"Resposta truncada por limite de tokens (finish_reason=length) "
+                        f"no lote {batch_idx}/{total_batches}."
+                    )
+
+                raw_content = strip_json_fences(choice.message.content or "")
+                if not raw_content:
+                    raise ValueError("Resposta vazia do modelo.")
+
+                batch_result = LLMSelection.model_validate_json(raw_content)
+                print(
+                    f"[info] Lote {batch_idx}/{total_batches} concluído via '{provider.name}': "
+                    f"entrada={len(batch_payload)} | items={len(batch_result.items)} | "
+                    f"dropped={len(batch_result.dropped)} | finish_reason={finish_reason}"
+                )
+                for dropped in batch_result.dropped:
+                    print(
+                        f"[info]   dropped id={dropped.id or '-'} "
+                        f"url={dropped.url or '-'} | motivo={dropped.reason}"
+                    )
+                break
+            except AuthenticationError as exc:
+                last_error = exc
+                disabled_providers.add(provider.name)
+                print(
+                    f"[aviso] Falha de autenticação em '{provider.name}' "
+                    f"(desabilitado para os demais lotes): {exc}",
+                    file=sys.stderr,
+                )
+            except (OpenAIError, ValidationError, ValueError, IndexError) as exc:
+                last_error = exc
+                print(
+                    f"[aviso] Falha no provedor '{provider.name}' "
+                    f"(lote {batch_idx}/{total_batches}): {type(exc).__name__}: {exc}",
+                    file=sys.stderr,
+                )
+
+        if batch_result is None:
+            raise RuntimeError(
+                f"Todos os provedores LLM falharam no lote {batch_idx}/{total_batches}."
+            ) from last_error
+
+        all_items.extend(batch_result.items)
+        all_dropped.extend(batch_result.dropped)
+
+    return LLMSelection(items=all_items, dropped=all_dropped)
 
 
 def build_validated_edition(
@@ -962,7 +1160,10 @@ def build_validated_edition(
     for item in llm_result.items:
         norm_url = canonicalize_url(item.url)
         if not is_valid_https_url(norm_url) or norm_url not in allowlist:
-            print(f"[guardrail] Descartado (URL fora da allowlist): {item.url}", file=sys.stderr)
+            print(
+                f"[guardrail] Descartado (URL fora da allowlist, id={item.id or '-'}): {item.url}",
+                file=sys.stderr,
+            )
             continue
         if norm_url in dedup_urls:
             continue
@@ -1054,9 +1255,17 @@ def run_daily(lookback_hours: int, dry_run: bool, write_empty: bool) -> int:
         return 0
 
     llm_result = (
-        call_llm_curate(entries=entries, edition_date=edition_date)
+        call_llm_curate(
+            entries=entries,
+            edition_date=edition_date,
+            lookback_hours=lookback_hours,
+        )
         if entries
-        else LLMSelection(items=[])
+        else LLMSelection(items=[], dropped=[])
+    )
+    print(
+        f"[info] Curadoria LLM consolidada: items={len(llm_result.items)} | "
+        f"dropped={len(llm_result.dropped)}"
     )
 
     edition = build_validated_edition(
@@ -1104,7 +1313,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--lookback-hours",
         type=int,
-        default=int(os.getenv("LOOKBACK_HOURS", "24")),
+        default=_get_positive_int_env("LOOKBACK_HOURS", 24),
         help="Janela retroativa de coleta em horas (padrão: 24).",
     )
     parser.add_argument(
