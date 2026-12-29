@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build-and-commit:
     runs-on: ubuntu-latest
-    environment: LLM_API_KEY
+    environment: production
     timeout-minutes: 10
     steps:
       # Antes de colocar em produção, fixe as actions na tag ou SHA mais recente
@@ -29,24 +29,26 @@ jobs:
 
       - name: Validar credencial da LLM
         env:
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
         run: |
-          if [ -z "${LLM_API_KEY}" ] && [ -z "${OPENAI_API_KEY}" ]; then
-            echo "::error::Nenhuma credencial LLM disponível no Environment 'production'. Configure o secret LLM_API_KEY ou OPENAI_API_KEY."
+          if [ -z "${OPENAI_API_KEY}" ] && [ -z "${GEMINI_API_KEY}" ] && [ -z "${GOOGLE_API_KEY}" ]; then
+            echo "::error::Nenhuma credencial LLM disponível no Environment 'production'. Configure OPENAI_API_KEY como primária e/ou GEMINI_API_KEY como secundária."
             exit 1
           fi
-          echo "Credencial da LLM disponível."
+          echo "Credencial disponível para pelo menos um provedor."
 
       - name: Gerar edição do dia
         env:
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
-          LLM_MODEL: ${{ vars.LLM_MODEL }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4o-mini' }}
-        run: uv run scripts/build_briefing.py --write-empty --lookback-hours 48
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GEMINI_BASE_URL: ${{ vars.GEMINI_BASE_URL }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+        run: LLM_BATCH_SIZE=5 uv run scripts/build_briefing.py --lookback-hours 24 --dry-run
 
       - name: Commit e push idempotentes
         run: |
