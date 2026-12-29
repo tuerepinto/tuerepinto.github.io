@@ -884,27 +884,35 @@ def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
     system_prompt = (
         "Você é editor técnico de um one-page diário sobre GenAI, LLMs e arquitetura de "
         "sistemas de IA voltado para um arquiteto de sistemas especialista em IA no Brasil.\n"
+        "Meta de cobertura: processe TODOS os itens técnicos recebidos na entrada "
+        "(relação 1:1). NÃO limite a um top-N e NÃO elimine itens para encurtar a edição.\n"
         "Regras estritas:\n"
         "1. Use EXCLUSIVAMENTE os itens fornecidos na entrada. Nunca invente fatos, números, "
         "datas ou URLs.\n"
         "2. Traduza títulos e resumos fielmente para português do Brasil, preservando siglas, "
         "nomenclaturas de modelos e termos técnicos no original (ex.: MoE, KV cache, RAG, LoRA, "
         "quantization, benchmarks, evals, Tool Calling, MCP).\n"
-        "3. Foque cada resumo (2 a 6 frases diretas) no impacto arquitetural, operacional, "
-        "de custo ou segurança.\n"
-        "4. Classifique cada item relevante em UMA das 7 categorias exatas: "
+        "3. Resumo: escreva de 2 a 5 frases diretas focando em impacto arquitetural, operacional, "
+        "de custo ou segurança. Se o texto de entrada for curto, escreva 1 a 2 frases fiéis ao "
+        "que está explícito — NUNCA descarte um item técnico por ter pouco texto.\n"
+        "4. Inclusão e descarte: inclua em `items` todo item relacionado a IA, GenAI, LLMs, agentes, "
+        "MLOps, inferência, hardware, segurança de IA, regulação ou pesquisa. "
+        "Só coloque em `dropped` se for duplicata exata ou claramente fora de tema "
+        "(ex.: propaganda de evento sem anúncio técnico).\n"
+        "5. Classifique cada item em UMA das 7 categorias exatas: "
         "'artigos-estudos', 'cyber-security', 'noticias-de-mercado', 'evolucao', 'implantacao', "
-        "'boas-praticas', 'inovacao'. Se não houver item para uma categoria, omita.\n"
-        "5. No campo `region`, use apenas estas regiões canônicas: "
-        "'Brasil', 'EUA', 'Europa', 'China', 'Global'. "
-        "Quando envolver mais de uma região, combine com ' / ' (ex.: 'Brasil / Global', "
-        "'EUA / Global', 'Europa / EUA'). Dê prioridade editorial a itens relevantes ao Brasil "
-        "(pesquisa nacional, modelos pt-BR, infraestrutura local, regulação ou anúncios AWS/Google Brasil).\n"
-        "6. Copie o campo `url` EXATAMENTE como recebido na entrada.\n"
-        "7. Responda apenas com JSON válido no formato:\n"
-        '{"items": [{"category": "...", "title": "...", "date": "YYYY-MM-DD", '
+        "'boas-praticas', 'inovacao'. Se não houver item para uma categoria, apenas não a use.\n"
+        "6. No campo `region`, use apenas estas regiões canônicas: "
+        "'Brasil', 'EUA', 'Europa', 'China', 'Global'. Combine com ' / ' quando aplicável "
+        "(ex.: 'Brasil / Global', 'EUA / Global'). Prioridade ao Brasil significa ORDENAR "
+        "primeiro no array `items` — nunca descartar itens internacionais.\n"
+        "7. Copie `url` EXATAMENTE como recebido na entrada (sem remover query string ou barra final). "
+        "Se a entrada fornecer `id`, copie o mesmo `id`.\n"
+        "8. Responda apenas com JSON válido (sem markdown nem texto extra):\n"
+        '{"items": [{"id": "...", "category": "...", "title": "...", "date": "YYYY-MM-DD", '
         '"date_label": "DD/MM/YYYY", "region": "...", "source": "...", '
-        '"summary": "...", "url": "https://...", "secondary_links": [], "tags": ["..."]}]}'
+        '"summary": "...", "url": "https://...", "secondary_links": [], "tags": ["..."]}], '
+        '"dropped": [{"id": "...", "url": "https://...", "reason": "..."}]}'
     )
 
     candidate_payload = [
