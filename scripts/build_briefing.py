@@ -37,7 +37,7 @@ USER_AGENT = "GenAI-Briefing-Bot/1.0 (+https://github.com)"
 
 OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
 OPENAI_BACKUP_DEFAULT_MODEL = "gpt-4o-mini"
-DEFAULT_LLM_BATCH_SIZE = 10
+DEFAULT_LLM_BATCH_SIZE = 50
 MAX_CANDIDATES = 60
 
 CategoryId = Literal[
@@ -1036,7 +1036,7 @@ def call_llm_curate(
         for idx, e in enumerate(candidates, start=1)
     ]
 
-    batch_size = _get_positive_int_env("LLM_BATCH_SIZE", DEFAULT_LLM_BATCH_SIZE)
+    batch_size = _get_positive_int_env("DEFAULT_LLM_BATCH_SIZE", DEFAULT_LLM_BATCH_SIZE)
     batches = [
         candidate_payload[i : i + batch_size]
         for i in range(0, len(candidate_payload), batch_size)
