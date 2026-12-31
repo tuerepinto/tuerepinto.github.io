@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "edition_date": "2026-12-31",
+    "edition_label": "Edição Diária — 31/12/2026",
+    "audience": "Arquiteto de Sistemas especialista em IA",
+    "language": "pt-BR",
+    "coverage": [
+      "Brasil",
+      "EUA",
+      "Europa",
+      "China",
+      "Global"
+    ],
+    "active_regions": [
+      "Global"
+    ],
+    "brazil_count": 0,
+    "note": "Curadoria automática com itens publicados nas últimas 24h e validados contra a allowlist de fontes oficiais (Brasil, EUA, Europa, China e Global). Destaques do Brasil nesta edição: 0.",
+    "total_items": 2
+  },
+  "categories": [
+    {
+      "id": "artigos-estudos",
+      "order": 1,
+      "label": "Artigos & Estudos",
+      "subtitle": "Relatos de engenharia, papers e whitepapers"
+    },
+    {
+      "id": "cyber-security",
+      "order": 2,
+      "label": "Cyber Security",
+      "subtitle": "Segurança, privacidade e ameaças"
+    },
+    {
+      "id": "noticias-de-mercado",
+      "order": 3,
+      "label": "Notícias de mercado",
+      "subtitle": "Sinais econômicos, adoção e escala"
+    },
+    {
+      "id": "evolucao",
+      "order": 4,
+      "label": "Evolução",
+      "subtitle": "Modelos e capacidades"
+    },
+    {
+      "id": "implantacao",
+      "order": 5,
+      "label": "Implantação",
+      "subtitle": "Infraestrutura, IaC e runtimes"
+    },
+    {
+      "id": "boas-praticas",
+      "order": 6,
+      "label": "Boas práticas",
+      "subtitle": "Governança, segurança e FinOps"
+    },
+    {
+      "id": "inovacao",
+      "order": 7,
+      "label": "Inovação",
+      "subtitle": "Fronteiras de arquitetura e produto"
+    }
+  ],
+  "radar": {},
+  "items": [
+    {
+      "id": "ae-01",
+      "category": "artigos-estudos",
+      "title": "Transformers em loop compartilham um único espaço de características e reparam predições entre iterações",
+      "date": "2026-12-31",
+      "date_label": "31/12/2026",
+      "region": "Global",
+      "regions": [
+        "Global"
+      ],
+      "is_brazil": false,
+      "source": "arXiv",
+      "summary": "Estuda Looped Transformers analisando como a aplicação da camada de saída ao estado oculto de cada iteração revela a evolução das predições entre passagens sucessivas. O trabalho investiga o compartilhamento de um único espaço de características (feature space) e mecanismos de reparo iterativo, com implicações diretas para arquiteturas que trocam profundidade estática de parâmetros por computação recorrente em tempo de inferência.",
+      "url": "https://arxiv.org/pdf/2612.21288",
+      "secondary_links": [],
+      "tags": [
+        "Looped Transformers",
+        "Inferência",
+        "Arquitetura",
+        "arXiv"
+      ]
+    },
+    {
+      "id": "ae-02",
+      "category": "artigos-estudos",
+      "title": "AgenticDuplex: um modelo agêntico leve full-duplex de fala para fala",
+      "date": "2026-12-30",
+      "date_label": "30/12/2026",
+      "region": "Global",
+      "regions": [
+        "Global"
+      ],
+      "is_brazil": false,
+      "source": "arXiv",
+      "summary": "Propõe uma arquitetura leve e agêntica full-duplex para sistemas de voz, endereçando o padrão em cascata tradicional que encadeia ASR (automatic speech recognition), LLM e TTS (text-to-speech synthesis). Para arquiteturas de assistentes de voz em tempo real, reduzir o acoplamento em cascata é o principal fator para diminuir latência ponta a ponta e melhorar a naturalidade de turnos de conversa.",
+      "url": "https://arxiv.org/pdf/2612.32383",
+      "secondary_links": [],
+      "tags": [
+        "Voice AI",
+        "Full-Duplex",
+        "Agentes de IA",
+        "Baixa Latência",
+        "arXiv"
+      ]
+    }
+  ]
+}
