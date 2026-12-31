@@ -7,6 +7,8 @@ import os
 import re
 import shutil
 import sys
+import time
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -16,8 +18,15 @@ from zoneinfo import ZoneInfo
 import feedparser
 import httpx
 from bs4 import BeautifulSoup
-from openai import OpenAI
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from openai import (
+    APIConnectionError,
+    APIStatusError,
+    APITimeoutError,
+    AuthenticationError,
+    OpenAI,
+    OpenAIError,
+)
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 # ---------------------------------------------------------------------------
 # Caminhos e constantes da estrutura do repositório
@@ -33,6 +42,30 @@ SOURCES_CONFIG_PATH = ROOT / "config" / "sources.json"
 
 SAO_PAULO_TZ = ZoneInfo("America/Sao_Paulo")
 USER_AGENT = "GenAI-Briefing-Bot/1.0 (+https://github.com)"
+
+# Configuração padrão de LLM e resiliência (sobrescrevível por variáveis de ambiente / CLI)
+OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
+OPENAI_PRIMARY_DEFAULT_MODEL = "gpt-4o-mini"
+GEMINI_DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+GEMINI_BACKUP_DEFAULT_MODEL = "gemini-4-hydrogen"
+DEFAULT_LLM_BATCH_SIZE = 4
+DEFAULT_LLM_BATCH_DELAY_SECONDS = 15.0
+DEFAULT_LLM_TIMEOUT_SECONDS = 90.0
+DEFAULT_LLM_MAX_SUMMARY_CHARS = 600
+DEFAULT_LLM_STREAM = False
+MAX_CANDIDATES = 60
+
+RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+DEFAULT_MAX_PROVIDER_ATTEMPTS = 3
+BACKOFF_SECONDS: tuple[float, ...] = (15.0, 30.0, 60.0)
+TRANSPORT_RETRY_WAIT_SECONDS = 5.0
+DAILY_QUOTA_MARKERS: tuple[str, ...] = (
+    "perday",
+    "per day",
+    "daily",
+    "insufficient_quota",
+    "exceeded your current quota",
+)
 
 CategoryId = Literal[
     "artigos-estudos",
@@ -269,6 +302,193 @@ REGION_SPLIT_RE = re.compile(r"\s*(?:/|,|;|\+|\||&|\be\b|\band\b)\s*", re.IGNORE
 
 
 # ---------------------------------------------------------------------------
+# Logging sem buffer (mantém [info] e [aviso] em ordem real no GitHub Actions)
+# ---------------------------------------------------------------------------
+
+
+def log_info(message: str) -> None:
+    print(message, flush=True)
+
+
+def log_warn(message: str) -> None:
+    print(message, file=sys.stderr, flush=True)
+
+
+# ---------------------------------------------------------------------------
+# Helpers de ambiente e provedores LLM (primário OpenAI + backup Gemini isolados)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class LLMProvider:
+    name: str
+    api_key: str
+    model: str
+    base_url: str | None = None
+
+
+def _clean_env(name: str) -> str:
+    return (os.getenv(name) or "").strip().strip("\"'")
+
+
+def _get_positive_int_env(name: str, default: int) -> int:
+    raw = _clean_env(name)
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+        if value > 0:
+            return value
+    except ValueError:
+        pass
+    log_warn(f"[aviso] Variável {name}={raw!r} inválida; usando padrão {default}.")
+    return default
+
+
+def _get_non_negative_float_env(name: str, default: float) -> float:
+    raw = _clean_env(name)
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+        if value >= 0:
+            return value
+    except ValueError:
+        pass
+    log_warn(f"[aviso] Variável {name}={raw!r} inválida; usando padrão {default}.")
+    return default
+
+
+def _get_positive_float_env(name: str, default: float) -> float:
+    raw = _clean_env(name)
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+        if value > 0:
+            return value
+    except ValueError:
+        pass
+    log_warn(f"[aviso] Variável {name}={raw!r} inválida; usando padrão {default}.")
+    return default
+
+
+def _get_bool_env(name: str, default: bool) -> bool:
+    raw = _clean_env(name).lower()
+    if not raw:
+        return default
+    if raw in {"1", "true", "yes", "sim", "on"}:
+        return True
+    if raw in {"0", "false", "no", "nao", "não", "off"}:
+        return False
+    log_warn(f"[aviso] Variável {name}={raw!r} inválida; usando padrão {default}.")
+    return default
+
+
+def _provider_fingerprint(provider: LLMProvider) -> tuple[str, str, str]:
+    endpoint = (provider.base_url or OPENAI_DEFAULT_BASE_URL).rstrip("/").lower()
+    return (provider.api_key, endpoint, provider.model)
+
+
+def _is_likely_openai_key(api_key: str) -> bool:
+    return api_key.startswith("sk-") and not api_key.startswith(("sk-or-", "sk-ant-"))
+
+
+def _build_llm_providers() -> list[LLMProvider]:
+    providers: list[LLMProvider] = []
+    seen: set[tuple[str, str, str]] = set()
+
+    # 1) Provedor primário: OpenAI (estritamente isolado em OPENAI_*)
+    openai_key = _clean_env("OPENAI_API_KEY")
+    openai_base_url = _clean_env("OPENAI_BASE_URL") or _clean_env("OPENAI_API_BASE") or None
+    openai_model = _clean_env("OPENAI_MODEL") or OPENAI_PRIMARY_DEFAULT_MODEL
+
+    if openai_key:
+        if not openai_base_url and not _is_likely_openai_key(openai_key):
+            log_warn(
+                "[aviso] OPENAI_API_KEY não parece ser da OpenAI e OPENAI_BASE_URL está vazio — "
+                "pulando primário para não enviar a chave errada a api.openai.com."
+            )
+        elif not openai_base_url and "/" in openai_model:
+            log_warn(
+                f"[aviso] OPENAI_MODEL={openai_model!r} contém '/' (formato de roteador/OpenRouter), "
+                "mas OPENAI_BASE_URL está vazio — pulando primário para evitar HTTP 400 "
+                "(invalid model ID) em api.openai.com."
+            )
+        else:
+            primary = LLMProvider(
+                name="openai-primary",
+                api_key=openai_key,
+                model=openai_model,
+                base_url=openai_base_url,
+            )
+            providers.append(primary)
+            seen.add(_provider_fingerprint(primary))
+
+    # 2) Provedor secundário (backup): Gemini (GEMINI_*, com fallback legado para LLM_*)
+    gemini_key = _clean_env("GEMINI_API_KEY")
+    if gemini_key:
+        gemini_base_url = _clean_env("GEMINI_BASE_URL") or GEMINI_DEFAULT_BASE_URL
+        gemini_model = _clean_env("GEMINI_MODEL") or GEMINI_BACKUP_DEFAULT_MODEL
+        backup = LLMProvider(
+            name="gemini-backup",
+            api_key=gemini_key,
+            model=gemini_model,
+            base_url=gemini_base_url,
+        )
+        if _provider_fingerprint(backup) not in seen:
+            providers.append(backup)
+            seen.add(_provider_fingerprint(backup))
+    else:
+        llm_key = _clean_env("LLM_API_KEY")
+        llm_base_url = _clean_env("LLM_BASE_URL") or None
+        llm_model = _clean_env("LLM_MODEL") or None
+
+        if llm_key:
+            if not llm_model:
+                log_warn(
+                    "[aviso] LLM_API_KEY definida, mas LLM_MODEL está vazio — pulando secundário."
+                )
+            elif not llm_base_url and not _is_likely_openai_key(llm_key):
+                log_warn(
+                    "[aviso] LLM_API_KEY não parece ser da OpenAI e LLM_BASE_URL está vazio — "
+                    "pulando secundário para não enviar a chave errada a api.openai.com."
+                )
+            else:
+                backup = LLMProvider(
+                    name="gemini-backup",
+                    api_key=llm_key,
+                    model=llm_model,
+                    base_url=llm_base_url,
+                )
+                if _provider_fingerprint(backup) not in seen:
+                    providers.append(backup)
+                    seen.add(_provider_fingerprint(backup))
+
+    return providers
+
+
+def _parse_retry_after(exc: APIStatusError, default_wait: float) -> float:
+    resp = getattr(exc, "response", None)
+    headers = getattr(resp, "headers", None)
+    if headers:
+        raw = headers.get("retry-after")
+        if raw:
+            try:
+                return max(1.0, min(float(raw), 90.0))
+            except ValueError:
+                pass
+    return default_wait
+
+
+def _is_daily_quota_error(exc: APIStatusError, body: Any) -> bool:
+    if exc.status_code != 429:
+        return False
+    text = f"{exc} {body}".lower()
+    return any(marker in text for marker in DAILY_QUOTA_MARKERS)
+
+
+# ---------------------------------------------------------------------------
 # Normalização de regiões (suporta simples e compostas + destaque Brasil)
 # ---------------------------------------------------------------------------
 
@@ -412,7 +632,19 @@ class Manifest(BaseModel):
 
 
 # Contrato esperado na resposta estruturada do LLM
+class LLMDroppedItem(BaseModel):
+    id: str = ""
+    url: str = ""
+    reason: str = ""
+
+    @field_validator("id", "url", "reason", mode="before")
+    @classmethod
+    def coerce_none_to_empty(cls, value: Any) -> str:
+        return "" if value is None else str(value).strip()
+
+
 class LLMBriefingItem(BaseModel):
+    id: str | None = None
     category: CategoryId
     title: str
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
@@ -422,11 +654,35 @@ class LLMBriefingItem(BaseModel):
     summary: str
     url: str
     secondary_links: list[SecondaryLink] = Field(default_factory=list)
-    tags: list[str] = Field(default_factory=list, max_length=6)
+    tags: list[str] = Field(default_factory=list)
+
+    @field_validator("secondary_links", mode="before")
+    @classmethod
+    def normalize_secondary_links(cls, value: Any) -> list[Any]:
+        if not isinstance(value, list):
+            return []
+        return [
+            entry
+            for entry in value
+            if isinstance(entry, dict) and entry.get("label") and entry.get("url")
+        ]
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def normalize_tags(cls, value: Any) -> list[str]:
+        if not isinstance(value, list):
+            return []
+        return [str(tag).strip() for tag in value if str(tag).strip()][:6]
 
 
 class LLMSelection(BaseModel):
     items: list[LLMBriefingItem] = Field(default_factory=list)
+    dropped: list[LLMDroppedItem] = Field(default_factory=list)
+
+    @field_validator("items", "dropped", mode="before")
+    @classmethod
+    def coerce_null_list(cls, value: Any) -> list[Any]:
+        return value if isinstance(value, list) else []
 
 
 # Estrutura interna de item coletado
@@ -604,7 +860,7 @@ def update_manifest(edition: BriefingEdition, is_inaugural: bool = False) -> Non
                 e for e in existing.editions if e.date != edition.meta.edition_date
             ]
         except (ValidationError, json.JSONDecodeError) as exc:
-            print(f"[aviso] manifest.json inválido, recriando ({exc})", file=sys.stderr)
+            log_warn(f"[aviso] manifest.json inválido, recriando ({exc})")
 
     editions.append(
         ManifestEntry(
@@ -631,7 +887,7 @@ def save_edition(edition: BriefingEdition, is_inaugural: bool = False) -> None:
 
 def extract_from_html(html_path: Path, in_place: bool = False) -> int:
     if not html_path.exists():
-        print(f"[erro] Arquivo não encontrado: {html_path}", file=sys.stderr)
+        log_warn(f"[erro] Arquivo não encontrado: {html_path}")
         return 1
 
     raw_html = html_path.read_text(encoding="utf-8")
@@ -645,7 +901,7 @@ def extract_from_html(html_path: Path, in_place: bool = False) -> int:
     if css_chunks:
         styles_content = "\n\n".join(chunk.strip() for chunk in css_chunks) + "\n"
         write_text(ROOT / "styles.css", styles_content)
-        print(f"[ok] styles.css escrito ({len(styles_content)} caracteres).")
+        log_info(f"[ok] styles.css escrito ({len(styles_content)} caracteres).")
         for tag in style_tags:
             tag.decompose()
         head.append(soup.new_tag("link", rel="stylesheet", href="./styles.css"))
@@ -669,18 +925,18 @@ def extract_from_html(html_path: Path, in_place: bool = False) -> int:
                     edition = BriefingEdition.model_validate(parsed)
                     save_edition(edition, is_inaugural=True)
                     structured_found = True
-                    print(
+                    log_info(
                         f"[ok] Edição normalizada em data/archive/"
                         f"{edition.meta.edition_date}.json (Brasil: {edition.meta.brazil_count})."
                     )
                 else:
                     out = EXTRACTED_DIR / f"inline_json_{idx}.json"
                     write_json(out, parsed)
-                    print(f"[ok] JSON inline salvo em {out.relative_to(ROOT)}.")
+                    log_info(f"[ok] JSON inline salvo em {out.relative_to(ROOT)}.")
             except (json.JSONDecodeError, ValidationError) as exc:
                 out = EXTRACTED_DIR / f"inline_json_{idx}.raw.txt"
                 write_text(out, body + "\n")
-                print(f"[aviso] Falha ao validar JSON inline ({exc}); salvo em {out}.")
+                log_warn(f"[aviso] Falha ao validar JSON inline ({exc}); salvo em {out}.")
             script.decompose()
             continue
 
@@ -721,10 +977,10 @@ def extract_from_html(html_path: Path, in_place: bool = False) -> int:
     if in_place:
         shutil.copy2(html_path, html_path.with_suffix(".html.bak"))
     write_text(target_html, str(soup))
-    print(f"[ok] HTML refatorado salvo em {target_html.relative_to(ROOT)}.")
+    log_info(f"[ok] HTML refatorado salvo em {target_html.relative_to(ROOT)}.")
 
     if not structured_found:
-        print(
+        log_info(
             "[info] Nenhum objeto no schema BriefingEdition foi detectado automaticamente. "
             "Confira data/extracted/ se os dados estavam em sintaxe JS."
         )
@@ -771,14 +1027,14 @@ def check_sources() -> int:
                 status = "OK" if resp.status_code == 200 and count > 0 else "ATENÇÃO"
                 if status == "OK":
                     ok_count += 1
-                print(
+                log_info(
                     f"[{status}] [{regions}] {name}: HTTP {resp.status_code}, "
                     f"{count} entradas — {url}"
                 )
             except httpx.HTTPError as exc:
-                print(f"[ERRO] [{regions}] {name}: {exc} — {url}")
+                log_info(f"[ERRO] [{regions}] {name}: {exc} — {url}")
 
-    print(f"\nResumo: {ok_count}/{len(sources)} fontes retornaram entradas válidas.")
+    log_info(f"\nResumo: {ok_count}/{len(sources)} fontes retornaram entradas válidas.")
     return 0 if ok_count == len(sources) else 2
 
 
@@ -809,7 +1065,7 @@ def fetch_recent_entries(lookback_hours: int) -> list[RawEntry]:
                 resp = client.get(feed_url)
                 resp.raise_for_status()
             except httpx.HTTPError as exc:
-                print(f"[aviso] Falha ao coletar '{name}': {exc}", file=sys.stderr)
+                log_warn(f"[aviso] Falha ao coletar '{name}': {exc}")
                 continue
 
             parsed = feedparser.parse(resp.content)
@@ -861,25 +1117,95 @@ def fetch_recent_entries(lookback_hours: int) -> list[RawEntry]:
     return entries
 
 
-def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
-    api_key = os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY")
-    base_url = (
-        os.getenv("OPENAI_BASE_URL")
-        or os.getenv("LLM_BASE_URL")
-        or os.getenv("OPENAI_API_BASE")
-        or None
-    )
-    model = os.getenv("OPENAI_MODEL") or os.getenv("LLM_MODEL")
+def _invoke_chat_completion(
+    client: OpenAI,
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+    use_stream: bool,
+) -> tuple[str, str | None]:
+    kwargs: dict[str, Any] = {
+        "model": model,
+        "temperature": 0.1,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
 
-    if not api_key:
-        raise RuntimeError("Defina LLM_API_KEY (ou OPENAI_API_KEY) no ambiente.")
-    if not model:
+    if not use_stream:
+        response = client.chat.completions.create(**kwargs)
+        choice = response.choices[0]
+        finish_reason = getattr(choice, "finish_reason", None)
+        content = strip_json_fences(choice.message.content or "")
+        return content, finish_reason
+
+    stream = client.chat.completions.create(stream=True, **kwargs)
+    chunks: list[str] = []
+    finish_reason: str | None = None
+    for chunk in stream:
+        if not chunk.choices:
+            continue
+        first = chunk.choices[0]
+        delta = getattr(first, "delta", None)
+        if delta and getattr(delta, "content", None):
+            chunks.append(delta.content)
+        if getattr(first, "finish_reason", None):
+            finish_reason = first.finish_reason
+
+    return strip_json_fences("".join(chunks)), finish_reason
+
+
+def call_llm_curate(
+    entries: list[RawEntry],
+    edition_date: str,
+    lookback_hours: int = 24,
+    batch_size: int | None = None,
+    batch_delay: float | None = None,
+    timeout_seconds: float | None = None,
+    use_stream: bool | None = None,
+    max_summary_chars: int | None = None,
+) -> LLMSelection:
+    providers = _build_llm_providers()
+    if not providers:
         raise RuntimeError(
-            "Defina OPENAI_MODEL (ou LLM_MODEL) no ambiente "
-            "(ex.: gpt-4o-mini)."
+            "Nenhum provedor LLM válido configurado. "
+            "Defina (OPENAI_API_KEY + OPENAI_MODEL opcional compatível com OPENAI_BASE_URL) "
+            "e/ou (GEMINI_API_KEY + GEMINI_MODEL/GEMINI_BASE_URL opcionais) "
+            "ou o legado (LLM_API_KEY + LLM_BASE_URL + LLM_MODEL)."
         )
 
-    client = OpenAI(api_key=api_key, base_url=base_url)
+    candidates = entries[:MAX_CANDIDATES]
+    if not candidates:
+        return LLMSelection(items=[], dropped=[])
+
+    effective_batch_size = (
+        batch_size
+        if batch_size is not None and batch_size > 0
+        else _get_positive_int_env("LLM_BATCH_SIZE", DEFAULT_LLM_BATCH_SIZE)
+    )
+    effective_batch_delay = (
+        batch_delay
+        if batch_delay is not None and batch_delay >= 0
+        else _get_non_negative_float_env("LLM_BATCH_DELAY_SECONDS", DEFAULT_LLM_BATCH_DELAY_SECONDS)
+    )
+    effective_timeout = (
+        float(timeout_seconds)
+        if timeout_seconds is not None and timeout_seconds > 0
+        else _get_positive_float_env("LLM_TIMEOUT_SECONDS", DEFAULT_LLM_TIMEOUT_SECONDS)
+    )
+    effective_stream = (
+        use_stream
+        if use_stream is not None
+        else _get_bool_env("LLM_STREAM", DEFAULT_LLM_STREAM)
+    )
+    effective_summary_chars = (
+        max_summary_chars
+        if max_summary_chars is not None and max_summary_chars > 0
+        else _get_positive_int_env("LLM_MAX_SUMMARY_CHARS", DEFAULT_LLM_MAX_SUMMARY_CHARS)
+    )
+    max_attempts = _get_positive_int_env("LLM_MAX_ATTEMPTS", DEFAULT_MAX_PROVIDER_ATTEMPTS)
 
     system_prompt = (
         "Você é editor técnico de um one-page diário sobre GenAI, LLMs e arquitetura de "
@@ -892,7 +1218,7 @@ def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
         "2. Traduza títulos e resumos fielmente para português do Brasil, preservando siglas, "
         "nomenclaturas de modelos e termos técnicos no original (ex.: MoE, KV cache, RAG, LoRA, "
         "quantization, benchmarks, evals, Tool Calling, MCP).\n"
-        "3. Resumo: escreva de 2 a 5 frases diretas focando em impacto arquitetural, operacional, "
+        "3. Resumo: escreva de 2 a 4 frases diretas focando no impacto arquitetural, operacional, "
         "de custo ou segurança. Se o texto de entrada for curto, escreva 1 a 2 frases fiéis ao "
         "que está explícito — NUNCA descarte um item técnico por ter pouco texto.\n"
         "4. Inclusão e descarte: inclua em `items` todo item relacionado a IA, GenAI, LLMs, agentes, "
@@ -917,35 +1243,214 @@ def call_llm_curate(entries: list[RawEntry], edition_date: str) -> LLMSelection:
 
     candidate_payload = [
         {
+            "id": f"cand-{idx:02d}",
             "source": e.source_name,
             "region": e.region,
             "title": e.title,
             "url": e.url,
             "published_date": e.published_at.astimezone(SAO_PAULO_TZ).strftime("%Y-%m-%d"),
             "published_label": e.published_at.astimezone(SAO_PAULO_TZ).strftime("%d/%m/%Y"),
-            "summary": e.summary,
+            "summary": e.summary[:effective_summary_chars],
         }
-        for e in entries[:60]
+        for idx, e in enumerate(candidates, start=1)
     ]
 
-    user_prompt = (
-        f"Data da edição: {edition_date}\n"
-        "Itens coletados das últimas 24h (allowlist oficial):\n"
-        + json.dumps(candidate_payload, ensure_ascii=False, indent=2)
+    batches = [
+        candidate_payload[i : i + effective_batch_size]
+        for i in range(0, len(candidate_payload), effective_batch_size)
+    ]
+    total_batches = len(batches)
+
+    log_info(
+        f"[info] Curadoria LLM: {len(candidate_payload)} itens em {total_batches} lote(s) "
+        f"(batch_size={effective_batch_size}, delay={effective_batch_delay:.0f}s, "
+        f"timeout={effective_timeout:.0f}s, stream={effective_stream}, "
+        f"max_summary={effective_summary_chars} chars, provedores={[p.name for p in providers]})"
     )
 
-    response = client.chat.completions.create(
-        model=model,
-        temperature=0.1,
-        response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-    )
+    clients: dict[str, OpenAI] = {}
+    disabled_providers: set[str] = set()
+    all_items: list[LLMBriefingItem] = []
+    all_dropped: list[LLMDroppedItem] = []
 
-    raw_content = strip_json_fences(response.choices[0].message.content or "{}")
-    return LLMSelection.model_validate_json(raw_content)
+    for batch_idx, batch_payload in enumerate(batches, start=1):
+        user_prompt = (
+            f"Data da edição: {edition_date}\n"
+            f"Janela de coleta: últimas {lookback_hours}h\n"
+            f"A entrada contém {len(batch_payload)} itens (lote {batch_idx}/{total_batches}). "
+            f"Processe TODOS os {len(batch_payload)} itens: cada item deve sair em `items` OU em `dropped`.\n"
+            "Itens coletados (allowlist oficial):\n"
+            + json.dumps(batch_payload, ensure_ascii=False, indent=2)
+        )
+
+        active_providers = [p for p in providers if p.name not in disabled_providers]
+        if not active_providers:
+            raise RuntimeError(
+                "Todos os provedores LLM foram desabilitados após erros de autenticação ou cota diária."
+            )
+
+        batch_result: LLMSelection | None = None
+        last_error: Exception | None = None
+        provider_errors: list[str] = []
+
+        for p_idx, provider in enumerate(active_providers):
+            endpoint = provider.base_url or OPENAI_DEFAULT_BASE_URL
+            has_fallback = p_idx < len(active_providers) - 1
+            log_info(
+                f"[info] Lote {batch_idx}/{total_batches} ({len(batch_payload)} itens) | "
+                f"LLM='{provider.name}' | endpoint={endpoint} | model={provider.model}"
+            )
+
+            client = clients.get(provider.name)
+            if client is None:
+                # timeout como float puro garante compatibilidade com httpx e httpx2
+                client = OpenAI(
+                    api_key=provider.api_key,
+                    base_url=provider.base_url,
+                    timeout=effective_timeout,
+                    max_retries=0,
+                )
+                clients[provider.name] = client
+
+            for attempt in range(1, max_attempts + 1):
+                t0 = time.monotonic()
+                try:
+                    raw_content, finish_reason = _invoke_chat_completion(
+                        client=client,
+                        model=provider.model,
+                        system_prompt=system_prompt,
+                        user_prompt=user_prompt,
+                        use_stream=effective_stream,
+                    )
+                    elapsed = time.monotonic() - t0
+
+                    if finish_reason == "length":
+                        raise ValueError(
+                            f"Resposta truncada (finish_reason=length) após {elapsed:.1f}s "
+                            f"no lote {batch_idx}/{total_batches}."
+                        )
+                    if not raw_content:
+                        raise ValueError(f"Resposta vazia do modelo após {elapsed:.1f}s.")
+
+                    batch_result = LLMSelection.model_validate_json(raw_content)
+                    log_info(
+                        f"[info] Lote {batch_idx}/{total_batches} concluído via '{provider.name}' "
+                        f"(tentativa {attempt}/{max_attempts}, tempo={elapsed:.1f}s): "
+                        f"entrada={len(batch_payload)} | items={len(batch_result.items)} | "
+                        f"dropped={len(batch_result.dropped)} | finish_reason={finish_reason}"
+                    )
+                    for dropped in batch_result.dropped:
+                        log_info(
+                            f"[info]   dropped id={dropped.id or '-'} "
+                            f"url={dropped.url or '-'} | motivo={dropped.reason}"
+                        )
+                    break
+                except AuthenticationError as exc:
+                    elapsed = time.monotonic() - t0
+                    last_error = exc
+                    disabled_providers.add(provider.name)
+                    provider_errors.append(
+                        f"{provider.name}: AuthenticationError ({elapsed:.1f}s): {exc}"
+                    )
+                    log_warn(
+                        f"[aviso] Falha de autenticação em '{provider.name}' "
+                        f"({elapsed:.1f}s, desabilitado para os demais lotes): {exc}"
+                    )
+                    break
+                except APIStatusError as exc:
+                    elapsed = time.monotonic() - t0
+                    last_error = exc
+                    body = getattr(exc, "body", None)
+                    daily_quota = _is_daily_quota_error(exc, body)
+                    if daily_quota:
+                        disabled_providers.add(provider.name)
+                        provider_errors.append(
+                            f"{provider.name}: HTTP {exc.status_code} cota diária ({elapsed:.1f}s): "
+                            f"{body or exc}"
+                        )
+                        log_warn(
+                            f"[aviso] Cota diária/saldo esgotado em '{provider.name}' "
+                            f"({elapsed:.1f}s, desabilitado para os demais lotes): "
+                            f"HTTP {exc.status_code}: {body or exc}"
+                        )
+                        break
+
+                    if exc.status_code in RETRYABLE_STATUS_CODES and attempt < max_attempts:
+                        default_wait = BACKOFF_SECONDS[min(attempt - 1, len(BACKOFF_SECONDS) - 1)]
+                        wait_s = _parse_retry_after(exc, default_wait)
+                        log_warn(
+                            f"[aviso] '{provider.name}' retornou HTTP {exc.status_code} "
+                            f"(tentativa {attempt}/{max_attempts}, {elapsed:.1f}s); "
+                            f"aguardando {wait_s:.0f}s..."
+                            + (f" | body={body}" if body else "")
+                        )
+                        time.sleep(wait_s)
+                        continue
+
+                    provider_errors.append(
+                        f"{provider.name}: HTTP {exc.status_code} ({elapsed:.1f}s): {body or exc}"
+                    )
+                    log_warn(
+                        f"[aviso] Falha no provedor '{provider.name}' "
+                        f"(lote {batch_idx}/{total_batches}, {elapsed:.1f}s): "
+                        f"HTTP {exc.status_code}: {exc}"
+                        + (f" | body={body}" if body else "")
+                    )
+                    break
+                except (APITimeoutError, APIConnectionError) as exc:
+                    elapsed = time.monotonic() - t0
+                    last_error = exc
+                    # Sem backup disponível, faz 1 nova tentativa rápida antes de desistir
+                    if not has_fallback and attempt < min(2, max_attempts):
+                        log_warn(
+                            f"[aviso] '{provider.name}' falhou ({type(exc).__name__}, "
+                            f"tentativa {attempt}/{max_attempts}, {elapsed:.1f}s); "
+                            f"aguardando {TRANSPORT_RETRY_WAIT_SECONDS:.0f}s..."
+                        )
+                        time.sleep(TRANSPORT_RETRY_WAIT_SECONDS)
+                        continue
+
+                    provider_errors.append(
+                        f"{provider.name}: {type(exc).__name__} ({elapsed:.1f}s): {exc}"
+                    )
+                    log_warn(
+                        f"[aviso] Falha no provedor '{provider.name}' "
+                        f"(lote {batch_idx}/{total_batches}, {elapsed:.1f}s): "
+                        f"{type(exc).__name__}: {exc}"
+                    )
+                    break
+                except (OpenAIError, ValidationError, ValueError, IndexError) as exc:
+                    elapsed = time.monotonic() - t0
+                    last_error = exc
+                    provider_errors.append(
+                        f"{provider.name}: {type(exc).__name__} ({elapsed:.1f}s): {exc}"
+                    )
+                    log_warn(
+                        f"[aviso] Falha no provedor '{provider.name}' "
+                        f"(lote {batch_idx}/{total_batches}, {elapsed:.1f}s): "
+                        f"{type(exc).__name__}: {exc}"
+                    )
+                    break
+
+            if batch_result is not None:
+                break
+
+        if batch_result is None:
+            details = " | ".join(provider_errors) or "nenhum erro registrado"
+            raise RuntimeError(
+                f"Todos os provedores LLM falharam no lote {batch_idx}/{total_batches}: {details}"
+            ) from last_error
+
+        all_items.extend(batch_result.items)
+        all_dropped.extend(batch_result.dropped)
+
+        if batch_idx < total_batches and effective_batch_delay > 0:
+            log_info(
+                f"[info] Aguardando {effective_batch_delay:.0f}s antes do próximo lote..."
+            )
+            time.sleep(effective_batch_delay)
+
+    return LLMSelection(items=all_items, dropped=all_dropped)
 
 
 def build_validated_edition(
@@ -962,7 +1467,9 @@ def build_validated_edition(
     for item in llm_result.items:
         norm_url = canonicalize_url(item.url)
         if not is_valid_https_url(norm_url) or norm_url not in allowlist:
-            print(f"[guardrail] Descartado (URL fora da allowlist): {item.url}", file=sys.stderr)
+            log_warn(
+                f"[guardrail] Descartado (URL fora da allowlist, id={item.id or '-'}): {item.url}"
+            )
             continue
         if norm_url in dedup_urls:
             continue
@@ -1042,21 +1549,43 @@ def build_validated_edition(
     )
 
 
-def run_daily(lookback_hours: int, dry_run: bool, write_empty: bool) -> int:
+def run_daily(
+    lookback_hours: int,
+    dry_run: bool,
+    write_empty: bool,
+    batch_size: int | None = None,
+    batch_delay: float | None = None,
+    timeout_seconds: float | None = None,
+    use_stream: bool | None = None,
+    max_summary_chars: int | None = None,
+) -> int:
     now_brt = datetime.now(SAO_PAULO_TZ)
     edition_date = now_brt.strftime("%Y-%m-%d")
 
     entries = fetch_recent_entries(lookback_hours=lookback_hours)
-    print(f"[info] {len(entries)} entradas novas coletadas (janela: {lookback_hours}h).")
+    log_info(f"[info] {len(entries)} entradas novas coletadas (janela: {lookback_hours}h).")
 
     if not entries and not write_empty:
-        print("[info] Sem novidades validadas na janela. Mantendo data/latest.json inalterado.")
+        log_info("[info] Sem novidades validadas na janela. Mantendo data/latest.json inalterado.")
         return 0
 
     llm_result = (
-        call_llm_curate(entries=entries, edition_date=edition_date)
+        call_llm_curate(
+            entries=entries,
+            edition_date=edition_date,
+            lookback_hours=lookback_hours,
+            batch_size=batch_size,
+            batch_delay=batch_delay,
+            timeout_seconds=timeout_seconds,
+            use_stream=use_stream,
+            max_summary_chars=max_summary_chars,
+        )
         if entries
-        else LLMSelection(items=[])
+        else LLMSelection(items=[], dropped=[])
+    )
+    log_info(
+        f"[info] Curadoria LLM consolidada: items={len(llm_result.items)} | "
+        f"dropped={len(llm_result.dropped)}"
     )
 
     edition = build_validated_edition(
@@ -1067,15 +1596,15 @@ def run_daily(lookback_hours: int, dry_run: bool, write_empty: bool) -> int:
     )
 
     if edition.meta.total_items == 0 and not write_empty:
-        print("[info] Nenhum item passou nos guardrails. Mantendo edição anterior.")
+        log_info("[info] Nenhum item passou nos guardrails. Mantendo edição anterior.")
         return 0
 
     if dry_run:
-        print(json.dumps(edition.model_dump(), ensure_ascii=False, indent=2))
+        log_info(json.dumps(edition.model_dump(), ensure_ascii=False, indent=2))
         return 0
 
     save_edition(edition, is_inaugural=False)
-    print(
+    log_info(
         f"[ok] Edição {edition_date} gravada ({edition.meta.total_items} itens, "
         f"{edition.meta.brazil_count} do Brasil)."
     )
@@ -1104,8 +1633,50 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--lookback-hours",
         type=int,
-        default=int(os.getenv("LOOKBACK_HOURS", "24")),
+        default=_get_positive_int_env("LOOKBACK_HOURS", 24),
         help="Janela retroativa de coleta em horas (padrão: 24).",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=None,
+        help=(
+            "Itens por lote enviados ao LLM "
+            f"(sobrescreve LLM_BATCH_SIZE; padrão: {DEFAULT_LLM_BATCH_SIZE})."
+        ),
+    )
+    parser.add_argument(
+        "--batch-delay",
+        type=float,
+        default=None,
+        help=(
+            "Pausa em segundos entre lotes "
+            f"(sobrescreve LLM_BATCH_DELAY_SECONDS; padrão: {DEFAULT_LLM_BATCH_DELAY_SECONDS:.0f})."
+        ),
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=None,
+        help=(
+            "Timeout por requisição LLM em segundos "
+            f"(sobrescreve LLM_TIMEOUT_SECONDS; padrão: {DEFAULT_LLM_TIMEOUT_SECONDS:.0f})."
+        ),
+    )
+    parser.add_argument(
+        "--stream",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Ativa/desativa streaming na chamada LLM (sobrescreve LLM_STREAM).",
+    )
+    parser.add_argument(
+        "--max-summary-chars",
+        type=int,
+        default=None,
+        help=(
+            "Limite de caracteres do resumo bruto enviado ao LLM "
+            f"(sobrescreve LLM_MAX_SUMMARY_CHARS; padrão: {DEFAULT_LLM_MAX_SUMMARY_CHARS})."
+        ),
     )
     parser.add_argument(
         "--dry-run",
@@ -1130,6 +1701,11 @@ def main() -> int:
         lookback_hours=args.lookback_hours,
         dry_run=args.dry_run,
         write_empty=args.write_empty,
+        batch_size=args.batch_size,
+        batch_delay=args.batch_delay,
+        timeout_seconds=args.timeout,
+        use_stream=args.stream,
+        max_summary_chars=args.max_summary_chars,
     )
 
 

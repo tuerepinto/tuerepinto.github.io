@@ -1,7 +1,7 @@
 {
   "meta": {
-    "edition_date": "2026-12-28",
-    "edition_label": "Edição Diária — 28/12/2026",
+    "edition_date": "2026-12-31",
+    "edition_label": "Edição Diária — 31/12/2026",
     "audience": "Arquiteto de Sistemas especialista em IA",
     "language": "pt-BR",
     "coverage": [
@@ -12,11 +12,11 @@
       "Global"
     ],
     "active_regions": [
-      "EUA"
+      "Global"
     ],
     "brazil_count": 0,
-    "note": "Curadoria automática com itens publicados nas últimas 72h e validados contra a allowlist de fontes oficiais (Brasil, EUA, Europa, China e Global). Destaques do Brasil nesta edição: 0.",
-    "total_items": 3
+    "note": "Curadoria automática com itens publicados nas últimas 24h e validados contra a allowlist de fontes oficiais (Brasil, EUA, Europa, China e Global). Destaques do Brasil nesta edição: 0.",
+    "total_items": 2
   },
   "categories": [
     {
@@ -62,211 +62,51 @@
       "subtitle": "Fronteiras de arquitetura e produto"
     }
   ],
-  "radar": {
-    "title": "Radar de Sinais — Dez/2026",
-    "releases_by_quarter": {
-      "source": "SemiAnalysis (via TradingView / Stocktwits, 28/12/2026)",
-      "series": [
-        {
-          "quarter": "Q2 2026",
-          "count": 61
-        },
-        {
-          "quarter": "Q3 2026",
-          "count": 118
-        },
-        {
-          "quarter": "Q4 2026",
-          "count": 228
-        }
-      ],
-      "highlights": [
-        "~3 modelos/dia no Q4 2026 distribuídos por 88 empresas (apenas 31 de Anthropic, OpenAI, Google e xAI)",
-        "Mediana de parâmetros caiu de 12B (2025) para 2B (Q4 2026)",
-        "Gastos de computação/infra da Anthropic saltaram de US$ 4,4 bi (9M 2025) para US$ 18,8 bi (9M 2026)"
-      ]
-    },
-    "finops_agentic_ai": {
-      "source": "Bain & Company (23/11/2026; n = 150 CFOs e líderes financeiros)",
-      "metrics": [
-        {
-          "label": "Relatam custos inesperados com IA agêntica",
-          "percent": 77,
-          "tone": "warn"
-        },
-        {
-          "label": "ROI atingido/superado (medem unit economics)",
-          "percent": 75,
-          "tone": "ok"
-        },
-        {
-          "label": "ROI atingido/superado (não medem unit economics)",
-          "percent": 45,
-          "tone": "muted"
-        },
-        {
-          "label": "Limites de gasto plenamente definidos",
-          "percent": 30,
-          "tone": "muted"
-        },
-        {
-          "label": "Alta preocupação imediata",
-          "percent": 17,
-          "tone": "muted"
-        },
-        {
-          "label": "Automatic shutoff operacional",
-          "percent": 17,
-          "tone": "warn"
-        },
-        {
-          "label": "Confiam enxergar todo uso (incl. shadow AI)",
-          "percent": 8,
-          "tone": "warn"
-        }
-      ]
-    },
-    "models_comparison": [
-      {
-        "model": "Claude Opus 5.6",
-        "provider": "Anthropic",
-        "region": "EUA",
-        "params": "Não divulgado",
-        "context": "Não informado na nota",
-        "license": "Proprietário (API)",
-        "pricing": "~1/3 do custo est. do GPT-6.3 Astra em High",
-        "highlight": "Artificial Analysis Index: 59 (Medium), 61 (High), 65 (Max) vs. 45 do Opus 5.5"
-      },
-      {
-        "model": "Claude Sonnet 5.6",
-        "provider": "Anthropic",
-        "region": "EUA",
-        "params": "Não divulgado",
-        "context": "Não informado na nota",
-        "license": "Proprietário (claude-sonnet-5-6)",
-        "pricing": "US$ 2 / US$ 10 por 1M tokens",
-        "highlight": "Artificial Analysis Index: 49 (Medium) vs. 28 do Sonnet 5.5; adaptive thinking sempre ativo (5 níveis de effort)"
-      },
-      {
-        "model": "Gemini Helium",
-        "provider": "Google DeepMind",
-        "region": "EUA",
-        "params": "Não divulgado",
-        "context": "1M (saída 128K sínc. / 1M async)",
-        "license": "Proprietário (API)",
-        "pricing": "US$ 1,50 / US$ 7,50 por 1M tokens",
-        "highlight": ">40% menos tokens de saída vs. Hydrogen; TrustyWebBench v1.8: 7,5%; variante for cyber: 70,5% Pass@1 no CWE-bench v2"
-      },
-      {
-        "model": "Mistral 5 Nano",
-        "provider": "Mistral AI + NVIDIA",
-        "region": "França / EUA",
-        "params": "95,2B totais / 6,7B ativos",
-        "context": "1M (multimodal)",
-        "license": "Mistral 5 Ecosystem Open-Weight",
-        "pricing": "Open-weight (~63 GB; cabe em 1 H100/H200)",
-        "highlight": "Public Preview; restrição a provedores MaaS e receita anual > US$ 1 bi sem licença separada"
-      },
-      {
-        "model": "Mistral 5 Flash",
-        "provider": "Mistral AI + NVIDIA",
-        "region": "França / EUA",
-        "params": "422,1B totais / 24,1B ativos",
-        "context": "1M (multimodal)",
-        "license": "Mistral 5 Ecosystem Open-Weight",
-        "pricing": "Open-weight (Public Preview)",
-        "highlight": "Pré-treinado via Nemotron Coalition (DSX AI Factory Platform); inspeção visual iterativa em CAD-QA"
-      },
-      {
-        "model": "DeepSeek-V4.1-Flash-1214",
-        "provider": "DeepSeek-AI",
-        "region": "China",
-        "params": "552B MoE (backbone, paper base)",
-        "context": "Até 1M",
-        "license": "MIT (pesos) / API",
-        "pricing": "Preço preservado no endpoint deepseek-flash",
-        "highlight": "CSA2 + KV cache FP4 (~4× menor vs. V4-Flash); reasoning_effort 1–100; múltiplas tool calls simultâneas"
-      },
-      {
-        "model": "Meta Muse Glimmer 1.5",
-        "provider": "Meta AI Research",
-        "region": "EUA",
-        "params": "30B (agêntico local)",
-        "context": "Não informado na nota",
-        "license": "Apache 2.0",
-        "pricing": "Open-source / self-hosted",
-        "highlight": "Checkpoints QAD em NVFP4 e INT4 (INT4w/INT8a), drafters DFlash-2 e motor muse-inference"
-      }
-    ]
-  },
+  "radar": {},
   "items": [
     {
-      "id": "evo-01",
-      "category": "evolucao",
-      "title": "Apresentando o Amazon Bedrock Managed Agents for OpenAI (preview)",
-      "date": "2026-12-28",
-      "date_label": "28/12/2026",
-      "region": "EUA",
+      "id": "ae-01",
+      "category": "artigos-estudos",
+      "title": "Transformers em loop compartilham um único espaço de características e reparam predições entre iterações",
+      "date": "2026-12-31",
+      "date_label": "31/12/2026",
+      "region": "Global",
       "regions": [
-        "EUA"
+        "Global"
       ],
       "is_brazil": false,
-      "source": "AWS Machine Learning Blog",
-      "summary": "O Amazon Bedrock Managed Agents for OpenAI (BMA) executa o loop de agente Codex da OpenAI como uma capacidade gerenciada no Amazon Bedrock. O modelo permite construir e operar agentes stateful e de longa duração mantendo a inferência e o estado da sessão no Amazon Bedrock, enquanto a execução de ferramentas permanece na infraestrutura de computação controlada pelo cliente.",
-      "url": "https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview",
+      "source": "arXiv",
+      "summary": "Estuda Looped Transformers analisando como a aplicação da camada de saída ao estado oculto de cada iteração revela a evolução das predições entre passagens sucessivas. O trabalho investiga o compartilhamento de um único espaço de características (feature space) e mecanismos de reparo iterativo, com implicações diretas para arquiteturas que trocam profundidade estática de parâmetros por computação recorrente em tempo de inferência.",
+      "url": "https://arxiv.org/pdf/2612.21288",
       "secondary_links": [],
       "tags": [
-        "Amazon Bedrock",
-        "OpenAI",
-        "Codex",
-        "Agentes Stateful",
-        "Inferência"
+        "Looped Transformers",
+        "Inferência",
+        "Arquitetura",
+        "arXiv"
       ]
     },
     {
-      "id": "imp-01",
-      "category": "implantacao",
-      "title": "Como a WEX construiu um gateway MCP compartilhado e com reconhecimento de identidade para pessoas e agentes com o Amazon Bedrock AgentCore",
-      "date": "2026-12-28",
-      "date_label": "28/12/2026",
-      "region": "EUA",
+      "id": "ae-02",
+      "category": "artigos-estudos",
+      "title": "AgenticDuplex: um modelo agêntico leve full-duplex de fala para fala",
+      "date": "2026-12-30",
+      "date_label": "30/12/2026",
+      "region": "Global",
       "regions": [
-        "EUA"
+        "Global"
       ],
       "is_brazil": false,
-      "source": "AWS Machine Learning Blog",
-      "summary": "A WEX e a AWS Professional Services construíram um gateway compartilhado baseado no Model Context Protocol (MCP) com reconhecimento de identidade sobre o Amazon Bedrock AgentCore. A arquitetura oferece a quase 6.500 usuários humanos e a um número crescente de agentes de IA acesso governado e autenticado via Okta a sistemas corporativos como Jira, GitHub e Splunk, garantindo que cada ação seja atribuível a uma identidade nominal.",
-      "url": "https://aws.amazon.com/blogs/machine-learning/how-wex-built-a-shared-identity-aware-mcp-gateway-for-people-and-agents-with-amazon-bedrock-agentcore",
+      "source": "arXiv",
+      "summary": "Propõe uma arquitetura leve e agêntica full-duplex para sistemas de voz, endereçando o padrão em cascata tradicional que encadeia ASR (automatic speech recognition), LLM e TTS (text-to-speech synthesis). Para arquiteturas de assistentes de voz em tempo real, reduzir o acoplamento em cascata é o principal fator para diminuir latência ponta a ponta e melhorar a naturalidade de turnos de conversa.",
+      "url": "https://arxiv.org/pdf/2612.32383",
       "secondary_links": [],
       "tags": [
-        "MCP",
-        "Amazon Bedrock AgentCore",
-        "Okta",
-        "Governança",
-        "Agentes de IA"
-      ]
-    },
-    {
-      "id": "bp-01",
-      "category": "boas-praticas",
-      "title": "Projetando para modelos em rápida evolução: gerenciando o fim de vida de foundation models no Amazon Bedrock",
-      "date": "2026-12-28",
-      "date_label": "28/12/2026",
-      "region": "EUA",
-      "regions": [
-        "EUA"
-      ],
-      "is_brazil": false,
-      "source": "AWS Machine Learning Blog",
-      "summary": "Os foundation models no Amazon Bedrock seguem um ciclo de vida publicado nas fases Active, Legacy e End-of-Life, embora muitas equipes os tratem como permanentes e enfrentem imprevistos quando o aviso de Legacy é emitido. O artigo detalha como incorporar prontidão para o ciclo de vida dos modelos desde a fase de design por meio de inventário por região, abstração de model ID como configuração, harness contínuo de evals e fallback pré-qualificado.",
-      "url": "https://aws.amazon.com/blogs/machine-learning/design-for-fast-changing-models-managing-foundation-model-end-of-life-on-amazon-bedrock",
-      "secondary_links": [],
-      "tags": [
-        "Amazon Bedrock",
-        "Foundation Models",
-        "Ciclo de Vida",
-        "Evals",
-        "Arquitetura"
+        "Voice AI",
+        "Full-Duplex",
+        "Agentes de IA",
+        "Baixa Latência",
+        "arXiv"
       ]
     }
   ]
